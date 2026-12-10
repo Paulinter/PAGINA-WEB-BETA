@@ -4,8 +4,8 @@ Portafolio personal de **Paulo César (Paulinter)**, estudiante de Ingeniería d
 
 ## Diseño e interacciones
 
-- Identidad editorial con fondo marfil, acentos lima y tipografía Space Grotesk, DM Sans y JetBrains Mono.
-- Ilustraciones creadas con SVG y CSS, sin imágenes pesadas ni bibliotecas de interfaz.
+- Identidad de Paulinter con fondo azul oscuro, acentos cian y rojo, y el banner y el avatar de su canal.
+- Tarjetas de proyectos con imágenes locales del canal y gráficos CSS y SVG.
 - Diseño responsivo, menú móvil con estado accesible y navegación por secciones.
 - Filtros de proyectos y detalles mediante diálogos nativos: cierre con Escape y devolución del foco.
 - Diferenciación entre el portafolio publicado y las prácticas que siguen en aprendizaje.
@@ -42,6 +42,4 @@ En un alojamiento público, JavaScript configura el retorno al mismo dominio y r
 
 ## Validación del rediseño
 
-Se verificaron filtros, contadores, diálogos, cierre con Escape, devolución del foco, menú móvil, copia del correo y validación del formulario sin enviar mensajes reales. También se revisaron anchos de 320 a 1920 px y accesibilidad automática con axe.
-
-La auditoría automática complementa la revisión visual; no equivale a una certificación de accesibilidad.
+Se comprobó la sección de proyectos con sus filtros y el diálogo de las prácticas con Arduino.

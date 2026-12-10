@@ -66,7 +66,7 @@ filters.forEach((filter) =>
       if (show) count++;
     });
     document.querySelector('.project-count').textContent =
-      String(count).padStart(2, '0') + (count === 1 ? ' EXPLORACIÓN' : ' EXPLORACIONES');
+      count + (count === 1 ? ' proyecto' : ' proyectos');
   }),
 );
 const projects = {
