@@ -51,24 +51,38 @@ if ('IntersectionObserver' in window) {
 }
 const cards = [...document.querySelectorAll('.project-card')];
 const filters = [...document.querySelectorAll('.filter')];
-filters.forEach((filter) =>
-  filter.addEventListener('click', () => {
-    filters.forEach((button) => {
-      const active = button === filter;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
-    let count = 0;
-    cards.forEach((card) => {
-      const show =
-        filter.dataset.filter === 'all' || card.dataset.category === filter.dataset.filter;
-      card.hidden = !show;
-      if (show) count++;
-    });
-    document.querySelector('.project-count').textContent =
-      count + (count === 1 ? ' proyecto' : ' proyectos');
-  }),
-);
+// Keep the selected project category in shared links and browser history.
+const projectCount = document.querySelector('.project-count');
+const validFilters = new Set(filters.map((button) => button.dataset.filter));
+function getProjectFilter() {
+  const value = new URL(location.href).searchParams.get('filtro');
+  return validFilters.has(value) ? value : 'all';
+}
+function renderProjectFilter(value) {
+  filters.forEach((button) => {
+    const active = button.dataset.filter === value;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  let count = 0;
+  cards.forEach((card) => {
+    const show = value === 'all' || card.dataset.category === value;
+    card.hidden = !show;
+    if (show) count++;
+  });
+  projectCount.textContent = count + (count === 1 ? ' proyecto' : ' proyectos');
+}
+filters.forEach((button) => button.addEventListener('click', () => {
+  const value = button.dataset.filter;
+  renderProjectFilter(value);
+  const url = new URL(location.href);
+  url.hash = 'proyectos';
+  if (value === 'all') url.searchParams.delete('filtro');
+  else url.searchParams.set('filtro', value);
+  if (url.href !== location.href) history.pushState(null, '', url);
+}));
+window.addEventListener('popstate', () => renderProjectFilter(getProjectFilter()));
+renderProjectFilter(getProjectFilter());
 const projects = {
   portfolio: {
     category: 'DESARROLLO WEB / PUBLICADO',
