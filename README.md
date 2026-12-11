@@ -8,7 +8,8 @@ Portafolio personal de **Paulo César (Paulinter)**, estudiante de Ingeniería d
 - Tarjetas de proyectos con imágenes locales del canal y gráficos CSS y SVG.
 - Diseño responsivo, menú móvil con estado accesible y navegación por secciones.
 - Filtros de proyectos y detalles mediante diálogos nativos: cierre con Escape y devolución del foco.
-- Diferenciación entre el portafolio publicado y las prácticas que siguen en aprendizaje.
+- Dos sitios publicados con enlaces a sus repositorios y dos prácticas de programación.
+- Demostración de ordenamiento burbuja con inicio, pausa, avance por comparación y reinicio.
 - Contacto por correo, botón para copiar la dirección y formulario con validación nativa.
 - Enlace para saltar al contenido, foco visible y respeto a la preferencia de movimiento reducido.
 - Metadatos de descripción y Open Graph.
@@ -17,7 +18,7 @@ Portafolio personal de **Paulo César (Paulinter)**, estudiante de Ingeniería d
 
 - `index.html`: contenido y estructura semántica.
 - `css/style.css`: identidad visual, ilustraciones y estilos responsivos.
-- `js/main.js`: navegación, filtros, diálogos y contacto.
+- `js/main.js`: navegación, filtros, diálogos, contacto y demostración interactiva.
 - Favicons y archivo de verificación de Google existentes.
 
 ## Vista local
@@ -40,6 +41,9 @@ El formulario conserva la integración con **FormSubmit**. La entrega depende de
 
 En un alojamiento público, JavaScript configura el retorno al mismo dominio y ruta después del formulario. Como respaldo sin JavaScript, se conserva la dirección de Render existente. El botón se restablece al volver atrás con el navegador. Se incluye un campo señuelo contra bots.
 
-## Validación del rediseño
+## Comprobaciones locales
 
-Se comprobó la sección de proyectos con sus filtros y el diálogo de las prácticas con Arduino.
+- En la portada, prueba los controles de ordenamiento. La lista final debe contener los valores del 2 al 9 en orden ascendente.
+- Comprueba que los filtros muestren cuatro proyectos en total y dos por categoría.
+- Abre los detalles de cada proyecto. Solo los dos sitios publicados deben ofrecer un repositorio.
+- El formulario abierto desde un archivo local ofrece continuar en el sitio publicado.

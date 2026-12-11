@@ -2,7 +2,9 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; object-src 'none'; form-action https://formsubmit.co https://pagina-web-beta.onrender.com 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
       content="Paulo César, estudiante de Ingeniería de Software. Portafolio de desarrollo web, C++ y Arduino. Aprender, construir y compartir."
@@ -23,8 +25,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css" />
-    <script src="js/main.js" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=20261211-2" />
+    <script src="js/main.js?v=20261211-2" defer></script>
   </head>
   <body>
     <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -78,20 +80,37 @@
     <main id="contenido">
       <section class="hero wrap" id="inicio" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="section-label">Paulo César · Ingeniería de Software</p>
-          <h1 id="hero-title">Ideas claras.<br><span class="highlight">Código que cobra vida.</span></h1>
-          <p class="lead">Soy Paulo César, también conocido como Paulinter. Aquí comparto mis proyectos web y lo que aprendo con C++ y Arduino.</p>
-          <div class="actions"><a class="button primary" href="#proyectos">Explorar proyectos</a><a class="text-link" href="https://github.com/Paulinter"><svg class="icon"><use href="#github"/></svg>Mi GitHub</a></div>
+          <p class="section-label">Estudiante de Ingeniería de Software</p>
+          <h1 id="hero-title">Hola, soy<br><span class="highlight">Paulo César.</span></h1>
+          <p class="lead">En internet me conocen como Paulinter. Diseño páginas web, practico algoritmos y exploro la electrónica con C++ y Arduino.</p>
+          <div class="actions"><a class="button primary" href="#proyectos">Ver proyectos <span aria-hidden="true">↓</span></a><a class="text-link" href="https://github.com/Paulinter"><svg class="icon"><use href="#github"/></svg>Mi GitHub</a></div>
         </div>
-        <aside class="channel" aria-label="Canal de YouTube de Paulinter">
-          <div class="banner"><img src="media/banner.jpg" width="1138" height="188" alt="Banner de Paulinter" fetchpriority="high"></div>
-          <div class="channel-body"><img class="channel-avatar" src="media/avatar.jpg" alt="" width="80" height="80"><div><strong>Paulinter</strong><p>@paulinter0909</p></div></div>
-          <div class="channel-foot"><span>Videojuegos y tecnología</span><a href="https://www.youtube.com/@paulinter0909">Ver mi canal</a></div>
-        </aside>
+        <section class="lab" aria-labelledby="lab-title">
+          <div class="lab-top">
+            <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <h2 id="lab-title" tabindex="-1">Ordenamiento burbuja</h2>
+            <span class="file-type" aria-hidden="true">JS</span>
+          </div>
+          <div class="lab-body">
+            <ol id="bars" aria-label="Valores de la lista">
+              <li data-value="6">6</li><li data-value="3">3</li><li data-value="9">9</li>
+              <li data-value="4">4</li><li data-value="8">8</li><li data-value="2">2</li>
+              <li data-value="7">7</li><li data-value="5">5</li>
+            </ol>
+            <p id="explanation" role="status">Compara dos vecinos. Si el de la izquierda es mayor, intercambia sus posiciones.</p>
+            <div class="controls" hidden>
+              <button type="button" id="run">Iniciar</button>
+              <button type="button" id="step">Paso a paso</button>
+              <button type="button" id="reset" aria-label="Reiniciar demostración" title="Reiniciar">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
+              </button>
+            </div>
+          </div>
+        </section>
       </section>
       <div class="stack-strip">
         <div class="wrap">
-          <span class="strip-label">MI CAJA DE HERRAMIENTAS</span>
+          <span class="strip-label">TECNOLOGÍAS</span>
           <ul aria-label="Tecnologías que estudio">
             <li>HTML<span>5</span></li>
             <li>CSS<span>3</span></li>
@@ -107,7 +126,7 @@
           <div>
             <h2 id="projects-title">Proyectos <span class="highlight">y prácticas.</span></h2>
           </div>
-          <p class="section-summary">Explora el portafolio publicado y mis prácticas de programación.</p>
+          <p class="section-summary">Explora mis dos sitios web y las prácticas que estoy desarrollando con sensores y algoritmos.</p>
         </div>
         <div class="project-toolbar">
           <div class="project-filters" role="group" aria-label="Filtrar proyectos">
@@ -121,28 +140,58 @@
               En aprendizaje <span class="filter-total" hidden></span>
             </button>
           </div>
-          <span class="project-count" role="status" aria-live="polite" aria-atomic="true">3 proyectos</span>
+          <span class="project-count" role="status" aria-live="polite" aria-atomic="true">4 proyectos</span>
         </div>
         <div class="project-grid" id="project-grid">
           <article class="project-card featured" data-category="web">
             <button
-              class="project-art portfolio-art"
-              data-project="portfolio"
-              aria-label="Ver detalles del portafolio web"
+              class="project-art creator-art"
+              data-project="creator"
+              aria-label="Ver detalles de la página del canal web"
             >
-              <span class="art-corner">Desarrollo web</span><span class="mini-browser" aria-hidden="true"><span class="mini-nav"><i></i><i></i><i></i></span><img src="media/banner.jpg" alt="" width="1138" height="188"><span class="mini-identity"><img src="media/avatar.jpg" alt="" width="36" height="36">Paulinter<span>.dev</span></span></span><span class="art-open"
+              <span class="art-corner">Desarrollo web</span><span class="mini-browser" aria-hidden="true"><span class="mini-nav"><i></i><i></i><i></i></span><img src="media/banner.jpg" alt="" width="1138" height="188"><span class="mini-identity"><img src="media/avatar.jpg" alt="" width="36" height="36">Paulinter<span>.</span></span></span><span class="art-open"
                 ><svg class="icon"><use href="#diagonal" /></svg
               ></span>
             </button>
             <div class="project-info">
               <div class="project-meta">
                 <span class="project-status"><span class="status-dot"></span> Publicado</span></div>
-              <h3>Mi espacio en la web</h3>
-              <p>Un portafolio personal donde diseño, código e identidad se encuentran.</p>
+              <h3>Canal de Paulinter</h3>
+              <p>Una página para ver mis tutoriales de YouTube, compartir el perfil y encontrar mis redes.</p>
               <div class="project-bottom">
                 <div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span></div>
                 <div class="project-actions">
-                  <button type="button" class="project-details" data-project="portfolio" aria-haspopup="dialog" aria-label="Ver detalles de Mi espacio en la web">Ver detalles <span aria-hidden="true">→</span></button>
+                  <button type="button" class="project-details" data-project="creator" aria-haspopup="dialog" aria-label="Ver detalles de Canal de Paulinter">Ver detalles <span aria-hidden="true">→</span></button>
+                  <a class="project-link project-code" href="https://github.com/Paulinter/PAGINA-WEB-PAULINTER-SOL-6-CHAT-GPT" target="_blank" rel="noopener noreferrer" aria-label="Ver código de la página del canal en GitHub"><svg class="icon" aria-hidden="true"><use href="#github" /></svg><span>Código</span></a>
+                  <a class="text-link" href="https://pagina-web-paulinter.onrender.com/">Ver sitio ↗</a>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="project-card featured" data-category="web">
+            <button
+              class="project-art portfolio-art"
+              data-project="portfolio"
+              aria-label="Ver detalles del portafolio web"
+            >
+              <span class="art-corner">Desarrollo web</span><span class="code-display" aria-hidden="true">
+                <span><b>const</b> perfil = {</span>
+                <span>&nbsp; nombre: <em>'Paulo César'</em>,</span>
+                <span>&nbsp; alias: <em>'Paulinter'</em></span>
+                <span>}</span>
+              </span><span class="art-open"
+                ><svg class="icon"><use href="#diagonal" /></svg
+              ></span>
+            </button>
+            <div class="project-info">
+              <div class="project-meta">
+                <span class="project-status"><span class="status-dot"></span> Publicado</span></div>
+              <h3>Portafolio de ingeniería</h3>
+              <p>Este sitio reúne mis proyectos, una demostración de algoritmos y un formulario de contacto.</p>
+              <div class="project-bottom">
+                <div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span></div>
+                <div class="project-actions">
+                  <button type="button" class="project-details" data-project="portfolio" aria-haspopup="dialog" aria-label="Ver detalles de Portafolio de ingeniería">Ver detalles <span aria-hidden="true">→</span></button>
                   <a class="project-link project-code" href="https://github.com/Paulinter/PAGINA-WEB-BETA" target="_blank" rel="noopener noreferrer" aria-label="Ver código del portafolio en GitHub"><svg class="icon" aria-hidden="true"><use href="#github" /></svg><span>Código</span></a>
                 </div>
               </div>
@@ -170,12 +219,12 @@
             <div class="project-info">
               <div class="project-meta">
                 <span class="project-status learning-status">En aprendizaje</span></div>
-              <h3>Más allá de la pantalla</h3>
+              <h3>Sensores con Arduino</h3>
               <p>Prácticas con sensores, actuadores y lógica de programación.</p>
               <div class="project-bottom">
                 <div class="tags"><span>C++</span><span>Arduino</span></div>
                 <div class="project-actions">
-                  <button type="button" class="project-details" data-project="hardware" aria-haspopup="dialog" aria-label="Ver detalles de Más allá de la pantalla">Ver detalles <span aria-hidden="true">→</span></button>
+                  <button type="button" class="project-details" data-project="hardware" aria-haspopup="dialog" aria-label="Ver detalles de Sensores con Arduino">Ver detalles <span aria-hidden="true">→</span></button>
                 </div>
               </div>
             </div>
@@ -190,13 +239,13 @@
               ><span class="algorithm-graphic" aria-hidden="true"
                 ><span class="algorithm-label">Control de flujo</span
                 ><span class="algorithm-row"
-                  ><span>01</span><i style="--bar: 38%"></i><b>if</b></span
+                  ><span>01</span><i></i><b>if</b></span
                 ><span class="algorithm-row"
-                  ><span>02</span><i style="--bar: 72%"></i><b>for</b></span
+                  ><span>02</span><i></i><b>for</b></span
                 ><span class="algorithm-row"
-                  ><span>03</span><i style="--bar: 52%"></i><b>else</b></span
+                  ><span>03</span><i></i><b>else</b></span
                 ><span class="algorithm-row"
-                  ><span>04</span><i style="--bar: 90%"></i><b>return</b></span
+                  ><span>04</span><i></i><b>return</b></span
                 ><span class="algorithm-end">{ resolución de problemas }</span></span
               ><span class="art-open"
                 ><svg class="icon"><use href="#diagonal" /></svg
@@ -205,12 +254,13 @@
             <div class="project-info">
               <div class="project-meta">
                 <span class="project-status learning-status">En aprendizaje</span></div>
-              <h3>La lógica detrás de todo</h3>
-              <p>Ejercicios de algoritmos y estructuras para fortalecer los fundamentos.</p>
+              <h3>Algoritmos y estructuras</h3>
+              <p>Practico ciclos y arreglos. Prueba el ordenamiento burbuja en la demostración de inicio.</p>
               <div class="project-bottom">
                 <div class="tags"><span>Algoritmos</span><span>Estructuras</span></div>
                 <div class="project-actions">
-                  <button type="button" class="project-details" data-project="algorithms" aria-haspopup="dialog" aria-label="Ver detalles de La lógica detrás de todo">Ver detalles <span aria-hidden="true">→</span></button>
+                  <button type="button" class="project-details" data-project="algorithms" aria-haspopup="dialog" aria-label="Ver detalles de Algoritmos y estructuras">Ver detalles <span aria-hidden="true">→</span></button>
+                  <a class="text-link" href="#lab-title">Probar demo ↑</a>
                 </div>
               </div>
             </div>
@@ -224,8 +274,8 @@
       <section class="about-section" id="sobre-mi" aria-labelledby="about-title">
         <div class="wrap about-grid">
           <div class="about-art" aria-hidden="true">
-            <span class="about-art-label">Paulinter</span
-            ><img class="about-avatar" src="media/avatar.jpg" alt="" width="160" height="160">
+            <img class="about-banner" loading="lazy" src="media/banner.jpg" alt="" width="1138" height="188">
+            <img class="about-avatar" src="media/avatar.jpg" alt="" width="160" height="160">
             <div class="about-art-footer">
               <span>ESTUDIANTE DE<br />INGENIERÍA DE SOFTWARE</span><span>↗</span>
             </div>
@@ -249,6 +299,7 @@
             <a class="text-link" href="#contacto"
               >Conectemos <svg class="icon"><use href="#arrow" /></svg
             ></a>
+            <a class="about-channel" href="https://www.youtube.com/@paulinter0909">YouTube · @paulinter0909 ↗</a>
             <div class="about-related">
               <a class="related-site" href="https://pagina-web-paulinter.onrender.com/">Visitar mi página de creador <span aria-hidden="true">→</span></a>
             </div>
@@ -307,10 +358,8 @@
       <section class="contact-section" id="contacto" aria-labelledby="contact-title">
         <div class="wrap contact-grid">
           <div class="contact-copy">
-            <p class="section-label">SIGUIENTE PASO</p>
-            <p class="availability">
-              <span class="status-dot"></span> Las buenas ideas empiezan con una conversación
-            </p>
+            <p class="section-label">CONTACTO</p>
+            
             <h2 id="contact-title">
               ¿Construimos<br /><span>algo juntos?</span
               ><span class="contact-star" aria-hidden="true">*</span>
@@ -320,10 +369,15 @@
               tienes en mente.
             </p>
             <div class="email-row">
-              <a href="mailto:paulo.escobar.dev@gmail.com">paulo.escobar.dev@gmail.com</a
-              ><button class="copy-email" aria-label="Copiar correo electrónico">
-                <svg class="icon"><use href="#copy" /></svg>
+              <a class="contact-address" href="mailto:paulo.escobar.dev@gmail.com">paulo.escobar.dev@gmail.com</a>
+              <button class="copy-email" type="button" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#copy" /></svg> Copiar correo
               </button>
+            </div>
+            <p class="copy-feedback" role="status"></p>
+            <div class="copy-manual" hidden>
+              <label for="copy-value">Correo para copiar</label>
+              <input id="copy-value" type="text" readonly>
             </div>
             <a
               class="text-link"
@@ -406,27 +460,30 @@
       <a class="brand" href="#inicio"
         ><img class="brand-avatar" src="media/avatar.jpg" width="38" height="38" alt="" /><span>paulo césar</span></a
       >
-      <p>© <span id="year">2026</span> Paulo César · Ingeniería de Software.</p>
+      <p>© <span id="year">2026</span> Estudiante de Ingeniería de Software.</p>
       <a class="back-top" href="#inicio"
         >Volver arriba <svg class="icon"><use href="#diagonal" /></svg
       ></a>
     </footer>
     <dialog class="project-dialog" aria-labelledby="dialog-title">
-      <button class="dialog-close" aria-label="Cerrar detalles">×</button>
-      <p class="section-label" id="dialog-category"></p>
-      <h2 id="dialog-title"></h2>
-      <p id="dialog-description"></p>
-      <ul id="dialog-details"></ul>
-      <a
-        class="button primary"
-        id="dialog-repo"
-        href="https://github.com/Paulinter/PAGINA-WEB-BETA"
-        target="_blank"
-        rel="noopener noreferrer"
-        >Explorar repositorio <svg class="icon"><use href="#diagonal" /></svg
-      ></a>
-      <p class="dialog-note" id="dialog-note"></p>
+      <header class="dialog-bar">
+        <p class="section-label" id="dialog-category"></p>
+        <button type="button" class="dialog-close" autofocus>Cerrar <span aria-hidden="true">×</span></button>
+      </header>
+      <div class="dialog-content" tabindex="0" role="region" aria-labelledby="dialog-title">
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-description"></p>
+        <ul id="dialog-details"></ul>
+        <a
+          class="button primary"
+          id="dialog-repo"
+          href="https://github.com/Paulinter/PAGINA-WEB-BETA"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Explorar repositorio <svg class="icon"><use href="#diagonal" /></svg
+        ></a>
+        <p class="dialog-note" id="dialog-note"></p>
+      </div>
     </dialog>
-    <div class="toast" role="status" aria-live="polite"></div>
-  </body>
+</body>
 </html>

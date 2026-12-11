@@ -52,7 +52,11 @@ if ('IntersectionObserver' in window) {
 const cards = [...document.querySelectorAll('.project-card')];
 const filters = [...document.querySelectorAll('.filter')];
 // Keep the selected project category in shared links and browser history.
+
+// Preview: a local file can change its hash, but not always its query string.
+const localPreview = location.protocol === 'file:';
 const projectCount = document.querySelector('.project-count');
+const projectGrid = document.querySelector('#project-grid');
 const validFilters = new Set(filters.map((button) => button.dataset.filter));
 const totals = new Map([['all', cards.length]]);
 cards.forEach((card) => {
@@ -65,7 +69,7 @@ filters.forEach((button) => {
   badge.hidden = false;
 });
 function getProjectFilter() {
-  const value = new URL(location.href).searchParams.get('filtro');
+  const value = localPreview ? history.state?.previewFilter : new URL(location.href).searchParams.get('filtro');
   return validFilters.has(value) ? value : 'all';
 }
 function renderProjectFilter(value) {
@@ -80,12 +84,17 @@ function renderProjectFilter(value) {
     card.hidden = !show;
     if (show) count++;
   });
+  projectGrid.dataset.resultCount = String(count);
   const shown = count === 1 ? '1 proyecto' : count + ' proyectos';
   projectCount.textContent = value === 'all' ? shown : shown + ' de ' + cards.length;
 }
 filters.forEach((button) => button.addEventListener('click', () => {
   const value = button.dataset.filter;
   renderProjectFilter(value);
+  if (localPreview) {
+    if (history.state?.previewFilter !== value) history.pushState({ previewFilter: value }, '', '#proyectos');
+    return;
+  }
   const url = new URL(location.href);
   url.hash = 'proyectos';
   if (value === 'all') url.searchParams.delete('filtro');
@@ -95,9 +104,21 @@ filters.forEach((button) => button.addEventListener('click', () => {
 window.addEventListener('popstate', () => renderProjectFilter(getProjectFilter()));
 renderProjectFilter(getProjectFilter());
 const projects = {
+  creator: {
+    category: 'DESARROLLO WEB / PUBLICADO',
+    title: 'Canal de Paulinter',
+    description: 'Un solo lugar para explorar mis videos y mis redes desde el celular o la computadora.',
+    details: [
+      'Reproductor de YouTube que se carga al elegir un video.',
+      'Ilustración vectorial del mando y miniaturas locales.',
+      'Botón para compartir el perfil o copiar su enlace.',
+    ],
+    repository: 'https://github.com/Paulinter/PAGINA-WEB-PAULINTER-SOL-6-CHAT-GPT',
+    note: 'El código de esta página está disponible en GitHub.',
+  },
   portfolio: {
     category: 'DESARROLLO WEB / PUBLICADO',
-    title: 'Mi espacio en la web',
+    title: 'Portafolio de ingeniería',
     description:
       'Mi portafolio personal: una forma de presentar quién soy, qué estoy aprendiendo y cómo podemos conectar.',
     details: [
@@ -105,12 +126,12 @@ const projects = {
       'Proyectos con filtros, detalles accesibles y navegación móvil.',
       'Contacto por correo y formulario integrado con FormSubmit.',
     ],
-    repository: true,
+    repository: 'https://github.com/Paulinter/PAGINA-WEB-BETA',
     note: 'El código de este proyecto está disponible en mi repositorio.',
   },
   hardware: {
     category: 'C++ & ARDUINO / EN APRENDIZAJE',
-    title: 'Más allá de la pantalla',
+    title: 'Sensores con Arduino',
     description:
       'Un área de práctica en la que exploro cómo conectar programación y componentes físicos.',
     details: [
@@ -123,7 +144,7 @@ const projects = {
   },
   algorithms: {
     category: 'ALGORITMOS / EN APRENDIZAJE',
-    title: 'La lógica detrás de todo',
+    title: 'Algoritmos y estructuras',
     description:
       'Ejercicios para fortalecer los fundamentos y desarrollar una manera clara de resolver problemas.',
     details: [
@@ -132,7 +153,7 @@ const projects = {
       'Descomponer problemas en pasos y documentar las soluciones.',
     ],
     repository: false,
-    note: 'Estas prácticas forman parte de mi formación; no se presentan como una aplicación publicada.',
+    note: 'En la portada puedes probar el ordenamiento burbuja y observar cada comparación.',
   },
 };
 const dialog = document.querySelector('.project-dialog');
@@ -152,9 +173,13 @@ function showProject(key, trigger) {
       return item;
     }),
   );
-  document.querySelector('#dialog-repo').hidden = !project.repository;
+  const repoLink = document.querySelector('#dialog-repo');
+  repoLink.hidden = !project.repository;
+  if (project.repository) repoLink.href = project.repository;
+  else repoLink.removeAttribute('href');
   dialogTrigger = trigger;
   dialog.showModal();
+  dialog.querySelector('.dialog-content').scrollTop = 0;
   document.body.classList.add('dialog-open');
 }
 document
@@ -175,23 +200,36 @@ dialog.addEventListener('click', (event) => {
     dialog.close();
 });
 dialog.addEventListener('close', () => {
+  if (dialog.open) return;
   document.body.classList.remove('dialog-open');
-  dialogTrigger?.focus();
+  // Native dialog close restores focus. Only fall back if focus was lost.
+  if (document.activeElement === document.body || dialog.contains(document.activeElement)) {
+    dialogTrigger?.focus();
+  }
 });
-let toastTimer;
-function notify(message) {
-  const toast = document.querySelector('.toast');
-  clearTimeout(toastTimer);
-  toast.textContent = message;
-  toast.classList.add('visible');
-  toastTimer = setTimeout(() => toast.classList.remove('visible'), 4000);
-}
-document.querySelector('.copy-email').addEventListener('click', async () => {
+const copyButton = document.querySelector('.copy-email');
+const copyFeedback = document.querySelector('.copy-feedback');
+const copyManual = document.querySelector('.copy-manual');
+const copyValue = document.querySelector('#copy-value');
+const contactAddress = document.querySelector('.contact-address');
+copyButton.hidden = false;
+copyButton.addEventListener('click', async () => {
+  const email = contactAddress.textContent.trim();
+  copyFeedback.textContent = '';
   try {
-    await navigator.clipboard.writeText('paulo.escobar.dev@gmail.com');
-    notify('Correo copiado. ¡Conectemos!');
+    await navigator.clipboard.writeText(email);
+    if (copyManual.contains(document.activeElement)) copyButton.focus();
+    copyManual.hidden = true;
+    copyFeedback.textContent = 'Correo copiado.';
   } catch {
-    notify('Puedes seleccionar el correo y copiarlo, o pulsarlo para escribirme.');
+    copyValue.value = email;
+    copyManual.hidden = false;
+    copyFeedback.textContent = 'La copia automática no está disponible. Copia el correo manualmente.';
+    // Do not interrupt a visitor who moved to another field while the clipboard request was pending.
+    if (document.activeElement === copyButton || document.activeElement === document.body) {
+      copyValue.focus();
+      copyValue.select();
+    }
   }
 });
 const form = document.querySelector('.contact-form');
@@ -201,7 +239,18 @@ function resetSubmit() {
   submit.removeAttribute('aria-busy');
   submit.querySelector('span').textContent = 'Enviar mensaje';
 }
-form.addEventListener('submit', () => {
+for (const field of [form.elements.nombre, form.elements.mensaje]) {
+  field.addEventListener('input', () => {
+    field.setCustomValidity(field.value.trim() ? '' : 'Escribe algo más que espacios.');
+  });
+}
+form.addEventListener('submit', (event) => {
+  if (localPreview) {
+    event.preventDefault();
+    const live = 'https://pagina-web-beta.onrender.com/#contacto';
+    if (window.confirm('Esta es una copia local. ¿Quieres abrir el formulario en la página publicada?')) window.open(live, '_blank', 'noopener');
+    return;
+  }
   // Use the current public host so both GitHub Pages and Render return here.
   if (
     /^https?:$/.test(location.protocol) &&
@@ -225,3 +274,85 @@ if (url.searchParams.get('enviado') === '1') {
   history.replaceState({}, '', url.pathname + url.search + url.hash);
 }
 document.querySelector('#year').textContent = new Date().getFullYear();
+
+// Each step performs a single comparison of adjacent values.
+function bubbleStep(state) {
+  const { values, index, end } = state;
+  if (!end) return;
+  const left = values[index];
+  const right = values[index + 1];
+  if (left > right) {
+    values[index] = right;
+    values[index + 1] = left;
+  }
+  state.index++;
+  if (state.index === end) {
+    state.index = 0;
+    state.end--;
+  }
+  return left > right
+    ? left + ' es mayor que ' + right + '. Se intercambian.'
+    : left + ' y ' + right + ' ya están en orden.';
+}
+
+function setupLab() {
+  const bars = [...document.querySelectorAll('#bars li')];
+  const initial = bars.map(bar => Number(bar.dataset.value));
+  const explanation = document.querySelector('#explanation');
+  const intro = explanation.textContent;
+  const run = document.querySelector('#run');
+  const step = document.querySelector('#step');
+  const reset = document.querySelector('#reset');
+  let state;
+  let timer = null;
+  function paint(pair, message) {
+    bars.forEach((bar, i) => {
+      bar.textContent = state.values[i];
+      bar.dataset.value = state.values[i];
+      bar.classList.toggle('pair', pair !== null && (i === pair || i === pair + 1));
+      bar.classList.toggle('sorted', !state.end || i > state.end);
+    });
+    explanation.textContent = message;
+  }
+  function pause() {
+    clearInterval(timer);
+    timer = null;
+    run.textContent = state.end ? 'Iniciar' : 'Repetir';
+  }
+  function restart() {
+    state = { values: initial.slice(), index: 0, end: initial.length - 1 };
+    pause();
+    step.disabled = false;
+    paint(null, intro);
+  }
+  function advance() {
+    const pair = state.index;
+    const message = bubbleStep(state);
+    if (!state.end) {
+      pause();
+      if (document.activeElement === step) run.focus();
+      step.disabled = true;
+      paint(null, '¡Lista ordenada! Los valores van de menor a mayor.');
+    } else {
+      paint(pair, message);
+    }
+  }
+  run.addEventListener('click', () => {
+    if (timer !== null) return pause();
+    if (!state.end) restart();
+    run.textContent = 'Pausar';
+    timer = setInterval(advance, 900);
+    advance();
+  });
+  reset.addEventListener('click', restart);
+  step.addEventListener('click', () => {
+    pause();
+    advance();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+  });
+  restart();
+  document.querySelector('.controls').hidden = false;
+}
+setupLab();
