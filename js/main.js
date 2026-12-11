@@ -113,7 +113,7 @@ const projects = {
       'Ilustración vectorial del mando y miniaturas locales.',
       'Botón para compartir el perfil o copiar su enlace.',
     ],
-    repository: 'https://github.com/Paulinter/PAGINA-WEB-PAULINTER-SOL-6-CHAT-GPT',
+    repository: 'https://github.com/Paulinter/githubpagetest',
     note: 'El código de esta página está disponible en GitHub.',
   },
   portfolio: {
