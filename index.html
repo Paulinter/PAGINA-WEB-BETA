@@ -111,16 +111,19 @@
         </div>
         <div class="project-toolbar">
           <div class="project-filters" role="group" aria-label="Filtrar proyectos">
-            <button class="filter active" data-filter="all" aria-pressed="true">
-              Todos</button
-            ><button class="filter" data-filter="web" aria-pressed="false">Desarrollo web</button
-            ><button class="filter" data-filter="learning" aria-pressed="false">
-              En aprendizaje
+            <button type="button" class="filter active" data-filter="all" aria-pressed="true" aria-controls="project-grid">
+              Todos <span class="filter-total" hidden></span>
+            </button>
+            <button type="button" class="filter" data-filter="web" aria-pressed="false" aria-controls="project-grid">
+              Desarrollo web <span class="filter-total" hidden></span>
+            </button>
+            <button type="button" class="filter" data-filter="learning" aria-pressed="false" aria-controls="project-grid">
+              En aprendizaje <span class="filter-total" hidden></span>
             </button>
           </div>
-          <span class="project-count" role="status" aria-live="polite">3 proyectos</span>
+          <span class="project-count" role="status" aria-live="polite" aria-atomic="true">3 proyectos</span>
         </div>
-        <div class="project-grid">
+        <div class="project-grid" id="project-grid">
           <article class="project-card featured" data-category="web">
             <button
               class="project-art portfolio-art"
@@ -138,15 +141,10 @@
               <p>Un portafolio personal donde diseño, código e identidad se encuentran.</p>
               <div class="project-bottom">
                 <div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span></div>
-                <a
-                  class="project-link"
-                  href="https://github.com/Paulinter/PAGINA-WEB-BETA"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Ver código del portafolio en GitHub"
-                  ><svg class="icon"><use href="#github" /></svg
-                  ><svg class="icon"><use href="#diagonal" /></svg
-                ></a>
+                <div class="project-actions">
+                  <button type="button" class="project-details" data-project="portfolio" aria-haspopup="dialog" aria-label="Ver detalles de Mi espacio en la web">Ver detalles <span aria-hidden="true">→</span></button>
+                  <a class="project-link project-code" href="https://github.com/Paulinter/PAGINA-WEB-BETA" target="_blank" rel="noopener noreferrer" aria-label="Ver código del portafolio en GitHub"><svg class="icon" aria-hidden="true"><use href="#github" /></svg><span>Código</span></a>
+                </div>
               </div>
             </div>
           </article>
@@ -176,13 +174,9 @@
               <p>Prácticas con sensores, actuadores y lógica de programación.</p>
               <div class="project-bottom">
                 <div class="tags"><span>C++</span><span>Arduino</span></div>
-                <button
-                  class="project-link"
-                  data-project="hardware"
-                  aria-label="Ver prácticas de Arduino"
-                >
-                  <svg class="icon"><use href="#diagonal" /></svg>
-                </button>
+                <div class="project-actions">
+                  <button type="button" class="project-details" data-project="hardware" aria-haspopup="dialog" aria-label="Ver detalles de Más allá de la pantalla">Ver detalles <span aria-hidden="true">→</span></button>
+                </div>
               </div>
             </div>
           </article>
@@ -215,13 +209,9 @@
               <p>Ejercicios de algoritmos y estructuras para fortalecer los fundamentos.</p>
               <div class="project-bottom">
                 <div class="tags"><span>Algoritmos</span><span>Estructuras</span></div>
-                <button
-                  class="project-link"
-                  data-project="algorithms"
-                  aria-label="Ver prácticas de algoritmos"
-                >
-                  <svg class="icon"><use href="#diagonal" /></svg>
-                </button>
+                <div class="project-actions">
+                  <button type="button" class="project-details" data-project="algorithms" aria-haspopup="dialog" aria-label="Ver detalles de La lógica detrás de todo">Ver detalles <span aria-hidden="true">→</span></button>
+                </div>
               </div>
             </div>
           </article>

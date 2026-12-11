@@ -54,6 +54,16 @@ const filters = [...document.querySelectorAll('.filter')];
 // Keep the selected project category in shared links and browser history.
 const projectCount = document.querySelector('.project-count');
 const validFilters = new Set(filters.map((button) => button.dataset.filter));
+const totals = new Map([['all', cards.length]]);
+cards.forEach((card) => {
+  const category = card.dataset.category;
+  totals.set(category, (totals.get(category) ?? 0) + 1);
+});
+filters.forEach((button) => {
+  const badge = button.querySelector('.filter-total');
+  badge.textContent = totals.get(button.dataset.filter) ?? 0;
+  badge.hidden = false;
+});
 function getProjectFilter() {
   const value = new URL(location.href).searchParams.get('filtro');
   return validFilters.has(value) ? value : 'all';
@@ -70,7 +80,8 @@ function renderProjectFilter(value) {
     card.hidden = !show;
     if (show) count++;
   });
-  projectCount.textContent = count + (count === 1 ? ' proyecto' : ' proyectos');
+  const shown = count === 1 ? '1 proyecto' : count + ' proyectos';
+  projectCount.textContent = value === 'all' ? shown : shown + ' de ' + cards.length;
 }
 filters.forEach((button) => button.addEventListener('click', () => {
   const value = button.dataset.filter;
