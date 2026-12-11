@@ -190,3 +190,7 @@ body.dialog-open { overflow: hidden; }
   .site-header,.menu-toggle,.actions,.project-filters,.contact-form,.toast { display: none; }
   .project-card,.focus-card { break-inside: avoid; }
 }
+
+.related-site { display: inline-flex; align-items: center; gap: .55rem; max-width: 100%; min-height: 44px; margin-top: .65rem; color: var(--ice); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.related-site:hover { text-decoration-thickness: 2px; }
+.related-site span { flex: none; }
