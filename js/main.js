@@ -4,6 +4,16 @@ const header = document.querySelector('.site-header');
 const toggle = document.querySelector('.menu-toggle');
 const nav = document.querySelector('.navlinks');
 const navLinks = [...nav.querySelectorAll('a')];
+function sizeAnchorOffset() {
+  document.documentElement.style.setProperty('--portfolio-header-height', header.offsetHeight + 'px');
+}
+sizeAnchorOffset();
+if ('ResizeObserver' in window) {
+  new ResizeObserver(sizeAnchorOffset).observe(header);
+} else {
+  window.addEventListener('resize', sizeAnchorOffset, { passive: true });
+}
+
 function closeMenu() {
   nav.classList.remove('open');
   toggle.setAttribute('aria-expanded', 'false');
@@ -16,6 +26,12 @@ toggle.addEventListener('click', () => {
   nav.classList.toggle('open', opened);
 });
 navLinks.forEach((link) => link.addEventListener('click', closeMenu));
+// Keep the disclosure from covering the next keyboard destination.
+document.addEventListener('focusin', (event) => {
+  if (nav.classList.contains('open') && event.target !== toggle && !nav.contains(event.target)) {
+    closeMenu();
+  }
+});
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
     closeMenu();
@@ -27,6 +43,7 @@ document.addEventListener('click', (event) => {
 });
 const mobileQuery = window.matchMedia('(max-width: 700px)');
 mobileQuery.addEventListener('change', closeMenu);
+header.classList.add('nav-ready');
 function updateHeader() {
   header.classList.toggle('scrolled', window.scrollY > 16);
 }
@@ -92,7 +109,9 @@ filters.forEach((button) => button.addEventListener('click', () => {
   const value = button.dataset.filter;
   renderProjectFilter(value);
   if (localPreview) {
-    if (history.state?.previewFilter !== value) history.pushState({ previewFilter: value }, '', '#proyectos');
+    if (location.hash !== '#proyectos' || getProjectFilter() !== value) {
+      history.pushState({ previewFilter: value }, '', '#proyectos');
+    }
     return;
   }
   const url = new URL(location.href);
@@ -103,6 +122,7 @@ filters.forEach((button) => button.addEventListener('click', () => {
 }));
 window.addEventListener('popstate', () => renderProjectFilter(getProjectFilter()));
 renderProjectFilter(getProjectFilter());
+document.querySelector('.project-filters').hidden = false;
 const projects = {
   creator: {
     category: 'DESARROLLO WEB / PUBLICADO',
@@ -182,11 +202,13 @@ function showProject(key, trigger) {
   dialog.querySelector('.dialog-content').scrollTop = 0;
   document.body.classList.add('dialog-open');
 }
-document
-  .querySelectorAll('[data-project]')
-  .forEach((button) =>
-    button.addEventListener('click', () => showProject(button.dataset.project, button)),
-  );
+if (typeof dialog.showModal === 'function') {
+  document.querySelectorAll('[data-project]').forEach((button) => {
+    button.addEventListener('click', () => showProject(button.dataset.project, button));
+    button.hidden = false;
+    button.disabled = false;
+  });
+}
 document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', (event) => {
   const rect = dialog.getBoundingClientRect();
@@ -281,7 +303,9 @@ function bubbleStep(state) {
   if (!end) return;
   const left = values[index];
   const right = values[index + 1];
+  state.comparisons++;
   if (left > right) {
+    state.swaps++;
     values[index] = right;
     values[index + 1] = left;
   }
@@ -298,8 +322,15 @@ function bubbleStep(state) {
 function setupLab() {
   const bars = [...document.querySelectorAll('#bars li')];
   const initial = bars.map(bar => Number(bar.dataset.value));
+  const ascending = initial.slice().sort((a, b) => a - b);
+  const examples = new Map([['mixed', initial], ['sorted', ascending], ['reverse', ascending.slice().reverse()]]);
+  const picker = document.querySelector('#lab-example');
   const explanation = document.querySelector('#explanation');
+  const announcement = document.querySelector('#lab-announcement');
+  const announce = message => { announcement.textContent = message; };
   const intro = explanation.textContent;
+  const comparisons = document.querySelector('#lab-comparisons');
+  const swaps = document.querySelector('#lab-swaps');
   const run = document.querySelector('#run');
   const step = document.querySelector('#step');
   const reset = document.querySelector('#reset');
@@ -312,47 +343,76 @@ function setupLab() {
       bar.classList.toggle('pair', pair !== null && (i === pair || i === pair + 1));
       bar.classList.toggle('sorted', !state.end || i > state.end);
     });
+    comparisons.textContent = String(state.comparisons);
+    swaps.textContent = String(state.swaps);
     explanation.textContent = message;
   }
   function pause() {
     clearInterval(timer);
     timer = null;
-    run.textContent = state.end ? 'Iniciar' : 'Repetir';
+    run.textContent = !state.end ? 'Repetir' : state.comparisons ? 'Continuar' : 'Iniciar';
   }
   function restart() {
-    state = { values: initial.slice(), index: 0, end: initial.length - 1 };
+    const values = (examples.get(picker.value) ?? initial).slice();
+    state = { values, index: 0, end: values.length - 1, comparisons: 0, swaps: 0 };
     pause();
     step.disabled = false;
     paint(null, intro);
   }
-  function advance() {
+  function advance(manual = false) {
     const pair = state.index;
+    const previousEnd = state.end;
     const message = bubbleStep(state);
     if (!state.end) {
       pause();
       if (document.activeElement === step) run.focus();
       step.disabled = true;
       paint(null, '¡Lista ordenada! Los valores van de menor a mayor.');
+      announce('Lista ordenada. ' + state.comparisons + ' comparaciones y ' + state.swaps + ' intercambios.');
     } else {
-      paint(pair, message);
+      const placed = state.end < previousEnd
+        ? ' El ' + state.values[previousEnd] + ' ya está en su posición final.'
+        : '';
+      paint(pair, message + placed);
+      if (manual) announce('Comparación ' + state.comparisons + '. ' + message + placed);
     }
   }
   run.addEventListener('click', () => {
-    if (timer !== null) return pause();
+    if (timer !== null) {
+      pause();
+      announce('Pausa tras ' + state.comparisons + (state.comparisons === 1 ? ' comparación.' : ' comparaciones.'));
+      return;
+    }
     if (!state.end) restart();
+    announce('Ordenamiento automático en curso.');
     run.textContent = 'Pausar';
     timer = setInterval(advance, 900);
     advance();
   });
-  reset.addEventListener('click', restart);
+  reset.addEventListener('click', () => {
+    restart();
+    announce('Lista reiniciada. Contadores en cero.');
+  });
+  picker.addEventListener('change', () => {
+    restart();
+    announce('Lista seleccionada: ' + picker.selectedOptions[0].textContent + '. Contadores en cero.');
+  });
   step.addEventListener('click', () => {
+    advance(true);
     pause();
-    advance();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
+    if (document.hidden && timer !== null) pause();
   });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting && timer !== null) pause();
+    }).observe(run.closest('.lab'));
+  }
   restart();
   document.querySelector('.controls').hidden = false;
+  document.querySelector('.lab-stats').hidden = false;
+  document.querySelector('.lab-key').hidden = false;
+  document.querySelector('.lab-example').hidden = false;
 }
 setupLab();

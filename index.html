@@ -25,8 +25,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css?v=20261211-2" />
-    <script src="js/main.js?v=20261211-3" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=739e7b84d03a" />
+    <script src="js/main.js?v=9a85e66912a9" defer></script>
   </head>
   <body>
     <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -57,7 +57,7 @@
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     <header class="site-header">
       <nav class="wrap navigation" aria-label="Navegación principal">
-        <a class="brand" href="#inicio" aria-label="Paulo César, inicio"
+        <a class="brand" href="#inicio" aria-label="Paulinter, Ingeniería de Software, inicio"
           ><img class="brand-avatar" src="media/avatar.jpg" width="38" height="38" alt="" /><span>Paulinter<span class="brand-sub">Ingeniería de Software</span></span></a
         >
         <button
@@ -77,8 +77,8 @@
         </div>
       </nav>
     </header>
-    <main id="contenido">
-      <section class="hero wrap" id="inicio" aria-labelledby="hero-title">
+    <main id="contenido" tabindex="-1">
+      <section class="hero wrap" id="inicio" tabindex="-1" aria-labelledby="hero-title">
         <div class="hero-copy">
           <p class="section-label">Estudiante de Ingeniería de Software</p>
           <h1 id="hero-title">Hola, soy<br><span class="highlight">Paulo César.</span></h1>
@@ -92,17 +92,34 @@
             <span class="file-type" aria-hidden="true">JS</span>
           </div>
           <div class="lab-body">
+            <div class="lab-example" hidden>
+              <label for="lab-example">Lista de ejemplo</label>
+              <select id="lab-example" autocomplete="off">
+                <option value="mixed">Mezclada</option>
+                <option value="sorted">Ya ordenada</option>
+                <option value="reverse">En orden inverso</option>
+              </select>
+            </div>
             <ol id="bars" aria-label="Valores de la lista">
               <li data-value="6">6</li><li data-value="3">3</li><li data-value="9">9</li>
               <li data-value="4">4</li><li data-value="8">8</li><li data-value="2">2</li>
               <li data-value="7">7</li><li data-value="5">5</li>
             </ol>
-            <p id="explanation" role="status">Compara dos vecinos. Si el de la izquierda es mayor, intercambia sus posiciones.</p>
+            <ul class="lab-key" aria-label="Leyenda del gráfico" hidden>
+              <li><i class="key-pair" aria-hidden="true"></i> Se comparan</li>
+              <li><i class="key-fixed" aria-hidden="true"></i> En su posición final</li>
+            </ul>
+            <dl class="lab-stats" aria-label="Avance del ordenamiento" hidden>
+              <div><dt>Comparaciones</dt><dd id="lab-comparisons">0</dd></div>
+              <div><dt>Intercambios</dt><dd id="lab-swaps">0</dd></div>
+            </dl>
+            <p id="lab-announcement" class="lab-sr" role="status" aria-atomic="true"></p>
+            <p id="explanation">Compara dos vecinos. Si el de la izquierda es mayor, intercambia sus posiciones.</p>
             <div class="controls" hidden>
               <button type="button" id="run">Iniciar</button>
               <button type="button" id="step">Paso a paso</button>
               <button type="button" id="reset" aria-label="Reiniciar demostración" title="Reiniciar">
-                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg><span>Reiniciar</span>
               </button>
             </div>
           </div>
@@ -121,7 +138,7 @@
           </ul>
         </div>
       </div>
-      <section class="section wrap" id="proyectos" aria-labelledby="projects-title">
+      <section class="section wrap" id="proyectos" tabindex="-1" aria-labelledby="projects-title">
         <div class="section-heading">
           <div>
             <h2 id="projects-title">Proyectos <span class="highlight">y prácticas.</span></h2>
@@ -129,7 +146,7 @@
           <p class="section-summary">Explora mis dos sitios web y las prácticas que estoy desarrollando con sensores y algoritmos.</p>
         </div>
         <div class="project-toolbar">
-          <div class="project-filters" role="group" aria-label="Filtrar proyectos">
+          <div class="project-filters" hidden role="group" aria-label="Filtrar proyectos">
             <button type="button" class="filter active" data-filter="all" aria-pressed="true" aria-controls="project-grid">
               Todos <span class="filter-total" hidden></span>
             </button>
@@ -145,7 +162,7 @@
         <div class="project-grid" id="project-grid">
           <article class="project-card featured" data-category="web">
             <button
-              class="project-art creator-art"
+              disabled class="project-art creator-art"
               data-project="creator"
               aria-label="Ver detalles de la página del canal"
             >
@@ -161,7 +178,7 @@
               <div class="project-bottom">
                 <div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span></div>
                 <div class="project-actions">
-                  <button type="button" class="project-details" data-project="creator" aria-haspopup="dialog" aria-label="Ver detalles de Canal de Paulinter">Ver detalles <span aria-hidden="true">→</span></button>
+                  <button type="button" class="project-details" hidden data-project="creator" aria-haspopup="dialog" aria-label="Ver detalles de Canal de Paulinter">Ver detalles <span aria-hidden="true">→</span></button>
                   <a class="project-link project-code" href="https://github.com/Paulinter/githubpagetest" target="_blank" rel="noopener noreferrer" aria-label="Ver código de la página del canal en GitHub"><svg class="icon" aria-hidden="true"><use href="#github" /></svg><span>Código</span></a>
                   <a class="text-link" href="https://pagina-web-paulinter.onrender.com/">Ver sitio ↗</a>
                 </div>
@@ -170,7 +187,7 @@
           </article>
           <article class="project-card featured" data-category="web">
             <button
-              class="project-art portfolio-art"
+              disabled class="project-art portfolio-art"
               data-project="portfolio"
               aria-label="Ver detalles del portafolio web"
             >
@@ -191,7 +208,7 @@
               <div class="project-bottom">
                 <div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span></div>
                 <div class="project-actions">
-                  <button type="button" class="project-details" data-project="portfolio" aria-haspopup="dialog" aria-label="Ver detalles de Portafolio de ingeniería">Ver detalles <span aria-hidden="true">→</span></button>
+                  <button type="button" class="project-details" hidden data-project="portfolio" aria-haspopup="dialog" aria-label="Ver detalles de Portafolio de ingeniería">Ver detalles <span aria-hidden="true">→</span></button>
                   <a class="project-link project-code" href="https://github.com/Paulinter/PAGINA-WEB-BETA" target="_blank" rel="noopener noreferrer" aria-label="Ver código del portafolio en GitHub"><svg class="icon" aria-hidden="true"><use href="#github" /></svg><span>Código</span></a>
                 </div>
               </div>
@@ -199,7 +216,7 @@
           </article>
           <article class="project-card" data-category="learning">
             <button
-              class="project-art hardware-art"
+              disabled class="project-art hardware-art"
               data-project="hardware"
               aria-label="Ver detalles de las prácticas con C++ y Arduino"
             >
@@ -224,14 +241,14 @@
               <div class="project-bottom">
                 <div class="tags"><span>C++</span><span>Arduino</span></div>
                 <div class="project-actions">
-                  <button type="button" class="project-details" data-project="hardware" aria-haspopup="dialog" aria-label="Ver detalles de Sensores con Arduino">Ver detalles <span aria-hidden="true">→</span></button>
+                  <button type="button" class="project-details" hidden data-project="hardware" aria-haspopup="dialog" aria-label="Ver detalles de Sensores con Arduino">Ver detalles <span aria-hidden="true">→</span></button>
                 </div>
               </div>
             </div>
           </article>
           <article class="project-card" data-category="learning">
             <button
-              class="project-art algorithm-art"
+              disabled class="project-art algorithm-art"
               data-project="algorithms"
               aria-label="Ver detalles de algoritmos y estructuras"
             >
@@ -259,7 +276,7 @@
               <div class="project-bottom">
                 <div class="tags"><span>Algoritmos</span><span>Estructuras</span></div>
                 <div class="project-actions">
-                  <button type="button" class="project-details" data-project="algorithms" aria-haspopup="dialog" aria-label="Ver detalles de Algoritmos y estructuras">Ver detalles <span aria-hidden="true">→</span></button>
+                  <button type="button" class="project-details" hidden data-project="algorithms" aria-haspopup="dialog" aria-label="Ver detalles de Algoritmos y estructuras">Ver detalles <span aria-hidden="true">→</span></button>
                   <a class="text-link" href="#lab-title">Probar demo ↑</a>
                 </div>
               </div>
@@ -271,7 +288,7 @@
           aprendizaje actual.
         </p>
       </section>
-      <section class="about-section" id="sobre-mi" aria-labelledby="about-title">
+      <section class="about-section" id="sobre-mi" tabindex="-1" aria-labelledby="about-title">
         <div class="wrap about-grid">
           <div class="about-art" aria-hidden="true">
             <img class="about-banner" loading="lazy" src="media/banner.jpg" alt="" width="1138" height="188">
@@ -309,7 +326,7 @@
           </div>
         </div>
       </section>
-      <section class="section wrap" id="enfoque" aria-labelledby="focus-title">
+      <section class="section wrap" id="enfoque" tabindex="-1" aria-labelledby="focus-title">
         <div class="section-heading">
           <div>
             <p class="section-label">MI ENFOQUE</p>
@@ -355,7 +372,7 @@
           </article>
         </div>
       </section>
-      <section class="contact-section" id="contacto" aria-labelledby="contact-title">
+      <section class="contact-section" id="contacto" tabindex="-1" aria-labelledby="contact-title">
         <div class="wrap contact-grid">
           <div class="contact-copy">
             <p class="section-label">CONTACTO</p>
@@ -467,10 +484,11 @@
     </footer>
     <dialog class="project-dialog" aria-labelledby="dialog-title">
       <header class="dialog-bar">
-        <p class="section-label" id="dialog-category"></p>
+        <p class="section-label dialog-caption">Ficha</p>
         <button type="button" class="dialog-close" autofocus>Cerrar <span aria-hidden="true">×</span></button>
       </header>
       <div class="dialog-content" tabindex="0" role="region" aria-labelledby="dialog-title">
+        <p class="section-label" id="dialog-category"></p>
         <h2 id="dialog-title"></h2>
         <p id="dialog-description"></p>
         <ul id="dialog-details"></ul>

@@ -221,6 +221,10 @@ h1 { font-size: clamp(3.3rem,6.4vw,5.8rem); letter-spacing: -.07em; line-height:
 .window-dots i:last-child { background: #62d7be; }
 .file-type { margin-left: auto; color: #f7cf63; font: 600 .81rem var(--mono); }
 .lab-body { padding: 0 clamp(1rem,2vw,1.8rem) 1.3rem; }
+.lab-example { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem .7rem; padding-block: .65rem .25rem; }
+.lab-example label { font-size: .85rem; color: var(--muted); font-weight: 650; }
+.lab-example select { max-width: 100%; min-height: 2.75rem; padding: .4rem .55rem; border: 1px solid #50617b; border-radius: .6rem; color: var(--ink); background: #15243b; font: inherit; }
+.lab-example select:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
 #bars {
   list-style: none; margin: 0; padding: 1.7rem 0 0;
   display: flex; align-items: end; justify-content: space-evenly;
@@ -243,11 +247,26 @@ h1 { font-size: clamp(3.3rem,6.4vw,5.8rem); letter-spacing: -.07em; line-height:
 #bars [data-value="9"] { height: 94%; }
 #bars .pair { background: linear-gradient(#ffacbc,#f24965 70%,#b4234d); }
 #bars .sorted { background: linear-gradient(#9bffe3,#22a992); }
+#bars .pair { outline: 2px dashed #ffdce6; outline-offset: -3px; }
+#bars .sorted::after, .key-fixed::after {
+  content: ""; display: block; justify-self: center; width: .6em; height: .35em;
+  border-left: 2px solid; border-bottom: 2px solid; transform: rotate(-45deg);
+}
+.lab-key { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem .85rem; padding: 0; margin: .65rem 0 0; color: #c2cfe2; font-size: .78rem; }
+.lab-key li { display: flex; align-items: center; gap: .35rem; }
+.lab-key i { display: grid; place-items: center; width: 1.05rem; height: 1.05rem; border-radius: .2rem; }
+.key-pair { background: #e85777; outline: 2px dashed #ffdce6; outline-offset: -3px; }
+.key-fixed { background: #9bffe3; color: #061329; }
+.lab-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; margin: .75rem 0 0; }
+.lab-stats div { display: flex; align-items: baseline; justify-content: space-between; gap: .3rem; flex-wrap: wrap; padding: .42rem .6rem; border: 1px solid #3d5576; border-radius: .55rem; background: #12213a; }
+.lab-stats dt { font-size: .78rem; color: var(--muted); }
+.lab-stats dd { margin: 0; color: var(--ice); font: 700 .95rem var(--mono); font-variant-numeric: tabular-nums; }
 #explanation { color: #c2cfe2; margin: 1rem 0; font-size: .95rem; min-height: 3.1em; }
 .controls { display: flex; flex-wrap: wrap; gap: .55rem; }
 .controls button { display: grid; place-items: center; font-weight: 700; padding: .55rem .9rem; min-height: 2.8rem; border-radius: .7rem; background: #15243b; border: 1px solid #3d5576; }
 #run { color: #061327; background: var(--ice); border-color: var(--ice); min-width: 6rem; }
-#reset { margin-left: auto; padding: .55rem; min-width: 2.8rem; }
+#reset { display: inline-flex; align-items: center; justify-content: center; gap: .4em; padding-inline: .65em; min-width: 2.8rem; max-width: 100%; overflow-wrap: anywhere; }
+#reset .icon { flex: none; }
 .controls button:hover { border-color: var(--ice); filter: brightness(1.1); }
 .controls button:disabled { opacity: .55; cursor: default; }
 .project-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.4rem; }
@@ -304,3 +323,98 @@ h1 { font-size: clamp(3.3rem,6.4vw,5.8rem); letter-spacing: -.07em; line-height:
 .about-art { overflow: hidden; padding: 0 0 2rem; }
 .about-banner { width: 100%; height: auto; }
 .about-channel { justify-content: flex-start; }
+
+/* Reflow text and controls even when the browser uses larger text. */
+.hero-copy, .section-heading > *, .lab-stats div, .lab-stats dt { min-width: 0; }
+h1, h2, h3, .lab-stats dt, .file-type, .hero .section-label { overflow-wrap: anywhere; }
+.section-heading { flex-wrap: wrap; }
+.code-display { min-width: 0; max-width: 92%; overflow-wrap: anywhere; }
+.lab-example select { min-width: 0; }
+.contact-copy .text-link, .email-row .copy-email, .contact-form .button {
+  min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+.contact-copy .text-link, .email-row .copy-email { text-align: left; }
+.contact-copy .text-link .icon, .email-row .copy-email .icon { flex: none; }
+.navigation .brand { min-width: 0; overflow-wrap: anywhere; }
+.menu-toggle { flex: none; }
+.mini-identity { flex-wrap: wrap; overflow-wrap: anywhere; }
+.navigation, .navlinks { flex-wrap: wrap; }
+.navlinks { max-width: 100%; }
+.navlinks a { min-width: 0; overflow-wrap: anywhere; }
+
+
+/* Keep anchor targets below the real header, including text that wraps. */
+html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem); }
+@media (max-width: 700px) {
+  .navlinks {
+    max-height: max(3.5rem, calc(100dvh - var(--portfolio-header-height, 4rem) - .5rem));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* System colors remove the usual fills and shadows in high contrast mode. */
+@media (forced-colors: active) {
+  #bars li { border: 1px solid CanvasText; }
+  #bars .pair, .lab-key .key-pair { outline: 2px dashed CanvasText; outline-offset: -4px; }
+  .lab-key i { border: 1px solid CanvasText; }
+  .filter[aria-pressed="true"], .navlinks a[aria-current] {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    text-decoration-thickness: 2px;
+  }
+  #run, .menu-toggle, .dialog-close { border: 1px solid ButtonText; }
+  a:focus-visible, button:focus-visible, select:focus-visible { outline-color: Highlight; }
+}
+
+/* Show real navigation links before the mobile menu script is available. */
+@media (max-width: 700px) {
+  .site-header:not(.nav-ready) { position: static; }
+  .site-header:not(.nav-ready) .menu-toggle { display: none; }
+  .site-header:not(.nav-ready) .navlinks {
+    display: flex; position: static; flex-wrap: wrap; width: 100%; gap: .15rem .65rem;
+    max-height: none; padding: 0 0 .45rem; border: 0; overflow: visible; background: none;
+  }
+  .site-header:not(.nav-ready) .navlinks a {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+}
+.project-art:disabled { cursor: default; }
+.project-art:disabled .art-open { display: none; }
+
+@media (pointer: coarse) {
+  .navlinks a, .project-actions .text-link, .footer .back-top,
+  .about-copy .text-link, .contact-copy .text-link {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+  .project-actions .text-link { padding-inline: .3rem; }
+}
+
+.lab-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#dialog-category { margin-bottom: .25rem; color: var(--ice); overflow-wrap: anywhere; }
+.dialog-content { overflow-wrap: anywhere; }
+#dialog-repo { max-inline-size: 100%; min-inline-size: 0; }
+#dialog-repo .icon { flex: none; }
+.dialog-caption { color: var(--ice); overflow-wrap: anywhere; }
+@media (max-height: 22rem) {
+  /* A pinned header would cover too much of a short screen. */
+  .site-header { position: relative; }
+  html { scroll-padding-top: .5rem; }
+  .project-dialog { max-height: calc(100dvh - 16px); }
+  .dialog-bar { padding: 6px 12px; }
+  .dialog-caption { display: none; }
+  .dialog-close { margin-inline-start: auto; }
+  .dialog-close { min-height: 44px; height: auto; }
+  .dialog-content { padding-inline: 12px; }
+}
+
+/* Indicate the current section independently of its accent color. */
+.navlinks a[aria-current="location"] {
+  text-decoration: underline;
+  text-decoration-thickness: .1em;
+  text-underline-offset: .28em;
+}
+
+/* Keep the border of an active field distinct from its dark surroundings. */
+.lab-example select, .copy-manual input, .contact-form input, .contact-form textarea { border-color: #7489a7; }
