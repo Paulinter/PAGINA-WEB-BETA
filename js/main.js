@@ -42,7 +42,24 @@ document.addEventListener('click', (event) => {
   if (!header.contains(event.target)) closeMenu();
 });
 const mobileQuery = window.matchMedia('(max-width: 700px)');
-mobileQuery.addEventListener('change', closeMenu);
+// A breakpoint can hide the focused control before the media event fires.
+let lastNavFocus = null;
+document.addEventListener('focusin', ({ target }) => {
+  lastNavFocus = target === toggle || nav.contains(target) ? target : null;
+});
+document.addEventListener('pointerdown', ({ target }) => {
+  if (!toggle.contains(target) && !nav.contains(target)) lastNavFocus = null;
+});
+mobileQuery.addEventListener('change', ({ matches }) => {
+  const active = document.activeElement;
+  const focused = active === document.body ? lastNavFocus : active;
+  closeMenu();
+  if (matches && focused && nav.contains(focused)) {
+    toggle.focus({ preventScroll: true });
+  } else if (!matches && focused === toggle) {
+    (nav.querySelector('[aria-current="location"]') ?? navLinks[0])?.focus({ preventScroll: true });
+  }
+});
 header.classList.add('nav-ready');
 function updateHeader() {
   header.classList.toggle('scrolled', window.scrollY > 16);
@@ -75,6 +92,35 @@ const localPreview = location.protocol === 'file:';
 const projectCount = document.querySelector('.project-count');
 const projectGrid = document.querySelector('#project-grid');
 const validFilters = new Set(filters.map((button) => button.dataset.filter));
+const filterCopy = document.querySelector('#copy-project-filter');
+const filterCopyStatus = document.querySelector('#project-share-status');
+const filterUrl = document.querySelector('#project-share-url');
+const filterManual = filterUrl.closest('label');
+let selectedFilter;
+let copyRequest = 0;
+filterCopy.addEventListener('click', async () => {
+  const request = ++copyRequest;
+  const url = new URL('https://pagina-web-beta.onrender.com/#proyectos');
+  if (selectedFilter !== 'all') url.searchParams.set('filtro', selectedFilter);
+  filterCopyStatus.textContent = '';
+  try {
+    await navigator.clipboard.writeText(url.href);
+    if (request !== copyRequest) return;
+    if (document.activeElement === filterUrl) filterCopy.focus();
+    filterManual.hidden = true;
+    filterCopyStatus.textContent = 'Enlace copiado.';
+  } catch {
+    if (request !== copyRequest) return;
+    filterUrl.value = url.href;
+    filterManual.hidden = false;
+    filterCopyStatus.textContent = 'Copia el enlace manualmente.';
+    if (document.activeElement === filterCopy || document.activeElement === document.body) {
+      filterUrl.focus();
+      filterUrl.select();
+    }
+  }
+});
+
 const totals = new Map([['all', cards.length]]);
 cards.forEach((card) => {
   const category = card.dataset.category;
@@ -90,6 +136,13 @@ function getProjectFilter() {
   return validFilters.has(value) ? value : 'all';
 }
 function renderProjectFilter(value) {
+  if (selectedFilter !== value) {
+    selectedFilter = value;
+    copyRequest++;
+    if (document.activeElement === filterUrl) filterCopy.focus();
+    filterManual.hidden = true;
+    filterCopyStatus.textContent = '';
+  }
   filters.forEach((button) => {
     const active = button.dataset.filter === value;
     button.classList.toggle('active', active);
@@ -123,6 +176,7 @@ filters.forEach((button) => button.addEventListener('click', () => {
 window.addEventListener('popstate', () => renderProjectFilter(getProjectFilter()));
 renderProjectFilter(getProjectFilter());
 document.querySelector('.project-filters').hidden = false;
+document.querySelector('.project-share').hidden = false;
 const projects = {
   creator: {
     category: 'DESARROLLO WEB / PUBLICADO',
@@ -177,6 +231,7 @@ const projects = {
   },
 };
 const dialog = document.querySelector('.project-dialog');
+const dialogLab = dialog.querySelector('#dialog-lab');
 let dialogTrigger;
 function showProject(key, trigger) {
   const project = projects[key];
@@ -197,8 +252,10 @@ function showProject(key, trigger) {
   repoLink.hidden = !project.repository;
   if (project.repository) repoLink.href = project.repository;
   else repoLink.removeAttribute('href');
+  dialogLab.hidden = key !== 'algorithms';
   dialogTrigger = trigger;
   dialog.showModal();
+  dialog.dispatchEvent(new Event('project-opened'));
   dialog.querySelector('.dialog-content').scrollTop = 0;
   document.body.classList.add('dialog-open');
 }
@@ -210,6 +267,11 @@ if (typeof dialog.showModal === 'function') {
   });
 }
 document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+dialogLab.addEventListener('click', (event) => {
+  if (event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) return;
+  dialog.close();
+  document.body.classList.remove('dialog-open');
+});
 dialog.addEventListener('click', (event) => {
   const rect = dialog.getBoundingClientRect();
   if (
@@ -234,16 +296,20 @@ const copyFeedback = document.querySelector('.copy-feedback');
 const copyManual = document.querySelector('.copy-manual');
 const copyValue = document.querySelector('#copy-value');
 const contactAddress = document.querySelector('.contact-address');
+let emailCopyRequest = 0;
 copyButton.hidden = false;
 copyButton.addEventListener('click', async () => {
+  const request = ++emailCopyRequest;
   const email = contactAddress.textContent.trim();
   copyFeedback.textContent = '';
   try {
     await navigator.clipboard.writeText(email);
+    if (request !== emailCopyRequest) return;
     if (copyManual.contains(document.activeElement)) copyButton.focus();
     copyManual.hidden = true;
     copyFeedback.textContent = 'Correo copiado.';
   } catch {
+    if (request !== emailCopyRequest) return;
     copyValue.value = email;
     copyManual.hidden = false;
     copyFeedback.textContent = 'La copia automática no está disponible. Copia el correo manualmente.';
@@ -325,12 +391,17 @@ function setupLab() {
   const ascending = initial.slice().sort((a, b) => a - b);
   const examples = new Map([['mixed', initial], ['sorted', ascending], ['reverse', ascending.slice().reverse()]]);
   const picker = document.querySelector('#lab-example');
+  const speed = document.querySelector('#lab-speed');
+  const intervals = new Map([['slow', 1500], ['normal', 900], ['fast', 450]]);
+  const startTimer = () => setInterval(advance, intervals.get(speed.value) ?? 900);
   const explanation = document.querySelector('#explanation');
   const announcement = document.querySelector('#lab-announcement');
   const announce = message => { announcement.textContent = message; };
   const intro = explanation.textContent;
   const comparisons = document.querySelector('#lab-comparisons');
   const swaps = document.querySelector('#lab-swaps');
+  const passes = document.querySelector('#lab-passes');
+  const passTotal = initial.length - 1;
   const run = document.querySelector('#run');
   const step = document.querySelector('#step');
   const reset = document.querySelector('#reset');
@@ -345,6 +416,7 @@ function setupLab() {
     });
     comparisons.textContent = String(state.comparisons);
     swaps.textContent = String(state.swaps);
+    passes.textContent = (passTotal - state.end) + ' de ' + passTotal;
     explanation.textContent = message;
   }
   function pause() {
@@ -367,8 +439,13 @@ function setupLab() {
       pause();
       if (document.activeElement === step) run.focus();
       step.disabled = true;
-      paint(null, '¡Lista ordenada! Los valores van de menor a mayor.');
-      announce('Lista ordenada. ' + state.comparisons + ' comparaciones y ' + state.swaps + ' intercambios.');
+      const reason = state.swaps === 0
+        ? 'No hubo intercambios porque la lista ya estaba ordenada.'
+        : 'El orden inicial cambia los intercambios, no las comparaciones.';
+      const conclusion = 'Esta versión siempre hace las ' + passTotal + ' pasadas: ' + state.comparisons + ' comparaciones.';
+      const lastComparison = manual ? ' Última comparación: ' + message : '';
+      paint(null, '¡Lista ordenada!' + lastComparison + ' ' + reason + ' ' + conclusion);
+      announce('Lista ordenada. ' + state.comparisons + ' comparaciones y ' + state.swaps + ' intercambios.' + lastComparison + ' ' + reason + ' ' + conclusion);
     } else {
       const placed = state.end < previousEnd
         ? ' El ' + state.values[previousEnd] + ' ya está en su posición final.'
@@ -380,14 +457,22 @@ function setupLab() {
   run.addEventListener('click', () => {
     if (timer !== null) {
       pause();
-      announce('Pausa tras ' + state.comparisons + (state.comparisons === 1 ? ' comparación.' : ' comparaciones.'));
+      const note = 'Pausa tras ' + state.comparisons + (state.comparisons === 1 ? ' comparación.' : ' comparaciones.')
+        + ' Pulsa «Continuar» o «Paso a paso».';
+      explanation.textContent += ' ' + note;
+      announce(note);
       return;
     }
     if (!state.end) restart();
     announce('Ordenamiento automático en curso.');
     run.textContent = 'Pausar';
-    timer = setInterval(advance, 900);
+    timer = startTimer();
     advance();
+  });
+  speed.addEventListener('change', () => {
+    if (timer === null) return;
+    clearInterval(timer);
+    timer = startTimer();
   });
   reset.addEventListener('click', () => {
     restart();
@@ -401,12 +486,25 @@ function setupLab() {
     advance(true);
     pause();
   });
+  function pauseWithReason(reason) {
+    if (timer === null) return;
+    pause();
+    const note = reason + ' Pulsa «Continuar» para retomar.';
+    explanation.textContent += ' ' + note;
+    announce(note);
+  }
+  window.addEventListener('beforeprint', () => {
+    pauseWithReason('En pausa por la vista de impresión.');
+  });
+  dialog.addEventListener('project-opened', () => {
+    pauseWithReason('En pausa porque abriste una ficha.');
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && timer !== null) pause();
+    if (document.hidden) pauseWithReason('En pausa porque la pestaña dejó de estar visible.');
   });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting && timer !== null) pause();
+      if (!entry.isIntersecting) pauseWithReason('En pausa porque saliste de la vista del laboratorio.');
     }).observe(run.closest('.lab'));
   }
   restart();
@@ -414,5 +512,12 @@ function setupLab() {
   document.querySelector('.lab-stats').hidden = false;
   document.querySelector('.lab-key').hidden = false;
   document.querySelector('.lab-example').hidden = false;
+  document.querySelector('.lab-speed').hidden = false;
 }
 setupLab();
+
+const printProjectTools = document.querySelector('.project-print');
+if (typeof window.print === 'function') {
+  printProjectTools.hidden = false;
+  printProjectTools.querySelector('button').addEventListener('click', () => window.print());
+}
