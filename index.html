@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; object-src 'none'; form-action https://formsubmit.co https://pagina-web-beta.onrender.com 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; object-src 'none'; form-action https://script.google.com/macros/s/AKfycbz0QVsacTQZtfQmQq344FQz5OowCpL5gINl7sjZY1oCSWeITN5c-_FWWvLO7_Zp4Ahz/exec https://script.googleusercontent.com">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
@@ -26,7 +26,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/style.css?v=464f99c92ef6" />
-    <script src="js/main.js?v=420a15c45bd0" defer></script>
+    <script src="js/main.js?v=3f2a22432c3c" defer></script>
   </head>
   <body>
     <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -428,25 +428,13 @@
           </div>
           <form
             class="contact-form"
-            action="https://formsubmit.co/paulo.escobar.dev@gmail.com"
+            action="https://script.google.com/macros/s/AKfycbz0QVsacTQZtfQmQq344FQz5OowCpL5gINl7sjZY1oCSWeITN5c-_FWWvLO7_Zp4Ahz/exec"
             method="POST"
           >
             <h3>Cuéntame tu idea.</h3>
-            <p class="form-intro">El formulario envía tu mensaje a través de FormSubmit.</p>
+            <p class="form-intro">Bot Paulinter envía tu mensaje a mi correo mediante Google.</p>
             <p class="form-help" id="contact-privacy">No incluyas contraseñas, códigos de verificación ni números de documento.</p>
             <input
-              type="hidden"
-              name="_subject"
-              value="Nuevo mensaje desde el portafolio de Paulo César"
-            /><input type="hidden" name="_template" value="table" /><input
-              type="hidden"
-              name="_captcha"
-              value="false"
-            /><input
-              type="hidden"
-              name="_next"
-              value="https://pagina-web-beta.onrender.com/?enviado=1#contacto"
-            /><input
               class="honeypot"
               type="text"
               name="_honey"
@@ -481,7 +469,7 @@
                 aria-describedby="contact-privacy"
                 name="mensaje"
                 placeholder="Tengo una idea para…"
-                maxlength="5000"
+                maxlength="4000"
                 required
               ></textarea></label
             ><button class="button primary" type="submit">
@@ -490,7 +478,6 @@
             <p class="form-help">
               Si prefieres, puedes escribirme directamente por correo.
             </p>
-            <p class="form-feedback" role="status" aria-live="polite"></p>
           </form>
         </div>
       </section>

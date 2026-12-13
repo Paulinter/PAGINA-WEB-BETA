@@ -198,7 +198,7 @@ const projects = {
     details: [
       'HTML semántico, CSS responsivo y JavaScript nativo.',
       'Proyectos con filtros, detalles accesibles y navegación móvil.',
-      'Contacto por correo y formulario integrado con FormSubmit.',
+      'Contacto por correo y formulario con avisos de Bot Paulinter.',
     ],
     repository: 'https://github.com/Paulinter/PAGINA-WEB-BETA',
     note: 'El código de este proyecto está disponible en mi repositorio.',
@@ -339,28 +339,11 @@ form.addEventListener('submit', (event) => {
     if (window.confirm('Esta es una copia local. ¿Quieres abrir el formulario en la página publicada?')) window.open(live, '_blank', 'noopener');
     return;
   }
-  // Use the current public host so both GitHub Pages and Render return here.
-  if (
-    /^https?:$/.test(location.protocol) &&
-    !['localhost', '127.0.0.1'].includes(location.hostname)
-  ) {
-    const returnUrl = new URL(location.pathname, location.origin);
-    returnUrl.searchParams.set('enviado', '1');
-    returnUrl.hash = 'contacto';
-    form.elements._next.value = returnUrl.href;
-  }
   submit.disabled = true;
   submit.setAttribute('aria-busy', 'true');
-  submit.querySelector('span').textContent = 'Abriendo envío…';
+  submit.querySelector('span').textContent = 'Enviando…';
 });
 window.addEventListener('pageshow', resetSubmit);
-const url = new URL(location.href);
-if (url.searchParams.get('enviado') === '1') {
-  document.querySelector('.form-feedback').textContent =
-    'Gracias por escribir. Si el servicio mostró un error, puedes contactarme directamente por correo.';
-  url.searchParams.delete('enviado');
-  history.replaceState({}, '', url.pathname + url.search + url.hash);
-}
 document.querySelector('#year').textContent = new Date().getFullYear();
 
 // Each step performs a single comparison of adjacent values.
