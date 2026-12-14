@@ -221,10 +221,10 @@ h1 { font-size: clamp(3.3rem,6.4vw,5.8rem); letter-spacing: -.07em; line-height:
 .window-dots i:last-child { background: #62d7be; }
 .file-type { margin-left: auto; color: #f7cf63; font: 600 .81rem var(--mono); }
 .lab-body { padding: 0 clamp(1rem,2vw,1.8rem) 1.3rem; }
-:is(.lab-example, .lab-speed) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem .7rem; padding-block: .65rem .25rem; }
-:is(.lab-example, .lab-speed) label { font-size: .85rem; color: var(--muted); font-weight: 650; }
-:is(.lab-example, .lab-speed) select { max-width: 100%; min-height: 2.75rem; padding: .4rem .55rem; border: 1px solid #50617b; border-radius: .6rem; color: var(--ink); background: #15243b; font: inherit; }
-:is(.lab-example, .lab-speed) select:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
+:is(.lab-example, .lab-speed, .lab-mode) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem .7rem; padding-block: .65rem .25rem; }
+:is(.lab-example, .lab-speed, .lab-mode) label { font-size: .85rem; color: var(--muted); font-weight: 650; }
+:is(.lab-example, .lab-speed, .lab-mode) select { max-width: 100%; min-height: 2.75rem; padding: .4rem .55rem; border: 1px solid #50617b; border-radius: .6rem; color: var(--ink); background: #15243b; font: inherit; }
+:is(.lab-example, .lab-speed, .lab-mode) select:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
 #bars {
   list-style: none; margin: 0; padding: 1.7rem 0 0;
   display: flex; align-items: end; justify-content: space-evenly;
@@ -233,9 +233,9 @@ h1 { font-size: clamp(3.3rem,6.4vw,5.8rem); letter-spacing: -.07em; line-height:
   border-bottom: 1px solid #496181;
 }
 #bars li {
-  display: grid; place-content: start center; padding-top: .3rem; flex: 1;
+  display: grid; place-content: start center; padding-top: .2rem; flex: 1;
   border-radius: .45rem .45rem 0 0; color: #061329;
-  background: linear-gradient(#8ce8ff,#378eff 70%,#2250c4); font: 700 .96rem var(--mono);
+  background: linear-gradient(#8ce8ff,#378eff 70%,#2250c4); font: 700 .96rem/1.05 var(--mono);
 }
 #bars [data-value="2"] { height: 24%; }
 #bars [data-value="3"] { height: 34%; }
@@ -329,7 +329,7 @@ h1 { font-size: clamp(3.3rem,6.4vw,5.8rem); letter-spacing: -.07em; line-height:
 h1, h2, h3, .lab-stats dt, .file-type, .hero .section-label { overflow-wrap: anywhere; }
 .section-heading { flex-wrap: wrap; }
 .code-display { min-width: 0; max-width: 92%; overflow-wrap: anywhere; }
-:is(.lab-example, .lab-speed) select { min-width: 0; }
+:is(.lab-example, .lab-speed, .lab-mode) select { min-width: 0; }
 .contact-copy .text-link, .email-row .copy-email, .contact-form .button {
   min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
 }
@@ -417,7 +417,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 }
 
 /* Keep the border of an active field distinct from its dark surroundings. */
-:is(.lab-example, .lab-speed) select, .copy-manual input, .contact-form input, .contact-form textarea { border-color: #7489a7; }
+:is(.lab-example, .lab-speed, .lab-mode) select, .copy-manual input, .contact-form input, .contact-form textarea { border-color: #7489a7; }
 
 /* Keep longer explanations readable with enlarged text. */
 #explanation { overflow-wrap: anywhere; }
@@ -503,7 +503,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
     #run { min-width: min(4.2rem,100%); }
     #bars { gap: min(.35rem,2cqi); }
     #bars li { min-width: 0; font-size: clamp(.48rem,5cqi,.96rem); }
-    .lab-key li, :is(.lab-example, .lab-speed) label, #explanation { overflow-wrap: anywhere; }
+    .lab-key li, :is(.lab-example, .lab-speed, .lab-mode) label, #explanation { overflow-wrap: anywhere; }
     .lab-key i { flex: none; }
   }
 }
@@ -624,3 +624,11 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
     border-color: #7489a7;
   }
 }
+
+#lab-mode-help { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* Keep the controls in place when the comparison text or run label changes. */
+.controls { margin-top: 1rem; }
+.controls #run { min-inline-size: min(100%, 7.5em); }
+
+.lab-result { display: block; margin-top: .55rem; color: var(--ice); }

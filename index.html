@@ -25,8 +25,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css?v=464f99c92ef6" />
-    <script src="js/main.js?v=3f2a22432c3c" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=34296668a7bd" />
+    <script src="js/main.js?v=ac94bf3b2d22" defer></script>
   </head>
   <body>
     <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -83,7 +83,7 @@
           <p class="section-label">Estudiante de Ingeniería de Software</p>
           <h1 id="hero-title">Hola, soy<br><span class="highlight">Paulo César.</span></h1>
           <p class="lead">En internet me conocen como Paulinter. Diseño páginas web, practico algoritmos y exploro la electrónica con C++ y Arduino.</p>
-          <div class="actions"><a class="button primary" href="#proyectos">Ver proyectos <span aria-hidden="true">↓</span></a><a class="text-link" href="https://github.com/Paulinter"><svg class="icon"><use href="#github"/></svg>Mi GitHub</a></div>
+          <div class="actions"><a class="button primary" href="#proyectos">Ver proyectos <span aria-hidden="true">↓</span></a><a class="text-link" href="https://github.com/Paulinter"><svg class="icon"><use href="#github"/></svg>Mi GitHub</a><a class="text-link" id="hero-lab-link" href="#lab-title" hidden>Probar el laboratorio <span aria-hidden="true">↓</span></a></div>
         </div>
         <section class="lab" aria-labelledby="lab-title">
           <div class="lab-top">
@@ -108,6 +108,14 @@
                 <option value="fast">Rápida</option>
               </select>
             </div>
+            <div class="lab-mode" hidden>
+              <label for="lab-mode">Modo de ordenamiento</label>
+              <select id="lab-mode" aria-describedby="lab-mode-help" autocomplete="off">
+                <option value="full">Completo</option>
+                <option value="early">Optimizado</option>
+              </select>
+              <p id="lab-mode-help">Completo hace todas las pasadas. Optimizado termina después de una pasada completa sin intercambios. Cambiar de modo reinicia la lista.</p>
+            </div>
             <ol id="bars" aria-label="Valores de la lista">
               <li data-value="6">6</li><li data-value="3">3</li><li data-value="9">9</li>
               <li data-value="4">4</li><li data-value="8">8</li><li data-value="2">2</li>
@@ -123,7 +131,6 @@
               <div><dt>Pasadas</dt><dd id="lab-passes">0 de 7</dd></div>
             </dl>
             <p id="lab-announcement" class="lab-sr" role="status" aria-atomic="true"></p>
-            <p id="explanation">Compara dos vecinos. Si el de la izquierda es mayor, intercambia sus posiciones.</p>
             <div class="controls" hidden>
               <button type="button" id="run">Iniciar</button>
               <button type="button" id="step">Paso a paso</button>
@@ -131,6 +138,7 @@
                 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg><span>Reiniciar</span>
               </button>
             </div>
+            <p id="explanation">Compara dos vecinos. Si el de la izquierda es mayor, intercambia sus posiciones.</p>
           </div>
         </section>
       </section>
@@ -432,7 +440,7 @@
             method="POST"
           >
             <h3>Cuéntame tu idea.</h3>
-            <p class="form-intro">Bot Paulinter envía tu mensaje a mi correo mediante Google.</p>
+            <p class="form-intro" id="contact-result-note">Bot Paulinter envía tu mensaje a mi correo. Al pulsar «Enviar mensaje», verás en una página de Google si se pudo enviar.</p>
             <p class="form-help" id="contact-privacy">No incluyas contraseñas, códigos de verificación ni números de documento.</p>
             <input
               class="honeypot"
@@ -472,7 +480,7 @@
                 maxlength="4000"
                 required
               ></textarea></label
-            ><button class="button primary" type="submit">
+            ><button class="button primary" type="submit" aria-describedby="contact-result-note">
               <span>Enviar mensaje</span><svg class="icon"><use href="#diagonal" /></svg>
             </button>
             <p class="form-help">

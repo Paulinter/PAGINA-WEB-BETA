@@ -362,6 +362,12 @@ function bubbleStep(state) {
   if (state.index === end) {
     state.index = 0;
     state.end--;
+    state.passes++;
+    if (state.early && state.end && state.swaps === state.swapsAtPassStart) {
+      state.stoppedEarly = true;
+      state.end = 0;
+    }
+    state.swapsAtPassStart = state.swaps;
   }
   return left > right
     ? left + ' es mayor que ' + right + '. Se intercambian.'
@@ -375,6 +381,7 @@ function setupLab() {
   const examples = new Map([['mixed', initial], ['sorted', ascending], ['reverse', ascending.slice().reverse()]]);
   const picker = document.querySelector('#lab-example');
   const speed = document.querySelector('#lab-speed');
+  const mode = document.querySelector('#lab-mode');
   const intervals = new Map([['slow', 1500], ['normal', 900], ['fast', 450]]);
   const startTimer = () => setInterval(advance, intervals.get(speed.value) ?? 900);
   const explanation = document.querySelector('#explanation');
@@ -390,7 +397,7 @@ function setupLab() {
   const reset = document.querySelector('#reset');
   let state;
   let timer = null;
-  function paint(pair, message) {
+  function paint(pair, message, result = '') {
     bars.forEach((bar, i) => {
       bar.textContent = state.values[i];
       bar.dataset.value = state.values[i];
@@ -399,8 +406,14 @@ function setupLab() {
     });
     comparisons.textContent = String(state.comparisons);
     swaps.textContent = String(state.swaps);
-    passes.textContent = (passTotal - state.end) + ' de ' + passTotal;
+    passes.textContent = state.passes + ' de ' + passTotal;
     explanation.textContent = message;
+    if (result) {
+      const summary = document.createElement('strong');
+      summary.className = 'lab-result';
+      summary.textContent = result;
+      explanation.append(summary);
+    }
   }
   function pause() {
     clearInterval(timer);
@@ -409,7 +422,8 @@ function setupLab() {
   }
   function restart() {
     const values = (examples.get(picker.value) ?? initial).slice();
-    state = { values, index: 0, end: values.length - 1, comparisons: 0, swaps: 0 };
+    state = { values, index: 0, end: values.length - 1, comparisons: 0, swaps: 0,
+      passes: 0, swapsAtPassStart: 0, early: mode.value === 'early', stoppedEarly: false };
     pause();
     step.disabled = false;
     paint(null, intro);
@@ -424,11 +438,20 @@ function setupLab() {
       step.disabled = true;
       const reason = state.swaps === 0
         ? 'No hubo intercambios porque la lista ya estaba ordenada.'
+        : state.early ? 'Se hicieron ' + state.swaps + ' intercambios.'
         : 'El orden inicial cambia los intercambios, no las comparaciones.';
-      const conclusion = 'Esta versión siempre hace las ' + passTotal + ' pasadas: ' + state.comparisons + ' comparaciones.';
+      const conclusion = state.stoppedEarly
+        ? 'La última pasada no tuvo intercambios: se detuvo con ' + state.comparisons + ' comparaciones.'
+        : state.early
+          ? 'Hizo las ' + passTotal + ' pasadas: ' + state.comparisons + ' comparaciones.'
+          : 'Esta versión siempre hace las ' + passTotal + ' pasadas: ' + state.comparisons + ' comparaciones.';
+      const saved = initial.length * passTotal / 2 - state.comparisons;
+      const comparison = !state.early ? '' : saved === 0
+        ? ' No ahorró comparaciones frente al modo Completo en esta lista.'
+        : ' Ahorró ' + saved + (saved === 1 ? ' comparación' : ' comparaciones') + ' frente al modo Completo.';
       const lastComparison = manual ? ' Última comparación: ' + message : '';
-      paint(null, '¡Lista ordenada!' + lastComparison + ' ' + reason + ' ' + conclusion);
-      announce('Lista ordenada. ' + state.comparisons + ' comparaciones y ' + state.swaps + ' intercambios.' + lastComparison + ' ' + reason + ' ' + conclusion);
+      paint(null, '¡Lista ordenada!' + lastComparison + ' ' + reason + ' ' + conclusion, comparison);
+      announce('Lista ordenada. ' + state.comparisons + ' comparaciones y ' + state.swaps + ' intercambios.' + lastComparison + ' ' + reason + ' ' + conclusion + comparison);
     } else {
       const placed = state.end < previousEnd
         ? ' El ' + state.values[previousEnd] + ' ya está en su posición final.'
@@ -465,6 +488,10 @@ function setupLab() {
     restart();
     announce('Lista seleccionada: ' + picker.selectedOptions[0].textContent + '. Contadores en cero.');
   });
+  mode.addEventListener('change', () => {
+    restart();
+    announce('Modo seleccionado: ' + mode.selectedOptions[0].textContent + '. Contadores en cero.');
+  });
   step.addEventListener('click', () => {
     advance(true);
     pause();
@@ -496,8 +523,10 @@ function setupLab() {
   document.querySelector('.lab-key').hidden = false;
   document.querySelector('.lab-example').hidden = false;
   document.querySelector('.lab-speed').hidden = false;
+  document.querySelector('.lab-mode').hidden = false;
 }
 setupLab();
+document.querySelector('#hero-lab-link').hidden = false;
 
 const printProjectTools = document.querySelector('.project-print');
 if (typeof window.print === 'function') {
