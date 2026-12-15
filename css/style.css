@@ -632,3 +632,43 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 .controls #run { min-inline-size: min(100%, 7.5em); }
 
 .lab-result { display: block; margin-top: .55rem; color: var(--ice); }
+#compare-mode { margin-top: .65rem; min-height: 2.75rem; max-width: 100%; overflow-wrap: anywhere; padding: .55rem .9rem; font-weight: 700; color: var(--ice); background: #15243b; border: 1px solid #6c88aa; border-radius: .7rem; }
+#compare-mode:hover { border-color: var(--ice); }
+@media print { #compare-mode { display: none !important; } }
+
+/* Statistics lab: common axes, offline graphics and native disclosures. */
+.pearson-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 1.15rem; padding: clamp(.85rem,3vw,1.8rem); padding-inline: min(clamp(.85rem,3vw,1.8rem), 6%); overflow-wrap: anywhere; }
+.pearson-panel h2 { font-size: clamp(1.45rem,4vw,2.15rem); line-height: 1.15; margin-block: .35rem .7rem; }
+.pearson-kicker { color: var(--ice); font-size: .8rem; font-weight: 700; letter-spacing: .08em; }
+.pearson-charts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,max(16rem,180px)),1fr)); gap: min(.8rem,4vw); margin-block: 1rem; }
+.pearson-charts figure { min-width: 0; margin: 0; padding: min(.65rem,4vw); background: var(--bg); border: 1px solid var(--line); border-radius: .7rem; }
+.pearson-charts figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem .65rem; }
+.pearson-charts figcaption span { color: var(--ice); font-weight: 700; }
+.pearson-charts svg { display: block; width: 100%; max-width: 23rem; height: auto; margin-inline: auto; }
+.pearson-charts text { fill: var(--ink); font: 13px var(--display); }
+.pearson-charts path { stroke: var(--line); fill: none; }
+.pearson-charts .pearson-axis { stroke: var(--muted); }
+.pearson-charts circle { fill: var(--ice); stroke: var(--bg); stroke-width: 1px; }
+.pearson-panel details { border-top: 1px solid var(--line); }
+.pearson-panel summary { cursor: pointer; min-height: 44px; padding-block: .5rem; font-weight: 700; }
+.pearson-panel :is(summary,a):focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.pearson-panel details p { padding-bottom: .65rem; }
+.pearson-panel table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: .2rem 0 .85rem; text-align: center; font-variant-numeric: tabular-nums; }
+.pearson-panel :is(th,td) { border-bottom: 1px solid var(--line); padding: .2rem min(.2rem,1vw); }
+.pearson-panel caption { color: var(--muted); }
+.pearson-source { color: var(--muted); font-size: .9rem; padding-top: .6rem; }
+.pearson-source a { color: var(--ice); text-decoration: underline; }
+@media (forced-colors: active) {
+ .pearson-charts text { fill: CanvasText; }
+ .pearson-charts path { stroke: GrayText; }
+ .pearson-charts .pearson-axis { stroke: CanvasText; }
+ .pearson-charts circle { fill: Highlight; stroke: CanvasText; }
+}
+@media print { #pearson { display: none !important; } }
+
+.pearson-jump { display: flex; align-items: center; gap: .35em; width: fit-content; max-width: 100%; min-height: 44px; padding-block: .3rem; color: var(--ice); font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
+.pearson-jump span { flex: none; }
+@media print { .pearson-jump { display: none !important; } }
+
+.pearson-download { max-inline-size: 100%; min-height: 44px; overflow-wrap: anywhere; background: #15243b; color: var(--ice); border: 1px solid #6c88aa; border-radius: .7rem; padding: .5rem .8rem; margin-bottom: .7rem; font-weight: 700; }
+.pearson-download:hover { border-color: var(--ice); }

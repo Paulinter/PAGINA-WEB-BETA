@@ -395,6 +395,7 @@ function setupLab() {
   const run = document.querySelector('#run');
   const step = document.querySelector('#step');
   const reset = document.querySelector('#reset');
+  const compareMode = document.querySelector('#compare-mode');
   let state;
   let timer = null;
   function paint(pair, message, result = '') {
@@ -426,6 +427,7 @@ function setupLab() {
       passes: 0, swapsAtPassStart: 0, early: mode.value === 'early', stoppedEarly: false };
     pause();
     step.disabled = false;
+    compareMode.hidden = true;
     paint(null, intro);
   }
   function advance(manual = false) {
@@ -436,6 +438,8 @@ function setupLab() {
       pause();
       if (document.activeElement === step) run.focus();
       step.disabled = true;
+      compareMode.textContent = state.early ? 'Probar modo Completo' : 'Probar modo Optimizado';
+      compareMode.hidden = false;
       const reason = state.swaps === 0
         ? 'No hubo intercambios porque la lista ya estaba ordenada.'
         : state.early ? 'Se hicieron ' + state.swaps + ' intercambios.'
@@ -492,6 +496,13 @@ function setupLab() {
     restart();
     announce('Modo seleccionado: ' + mode.selectedOptions[0].textContent + '. Contadores en cero.');
   });
+  compareMode.addEventListener('click', () => {
+    if (state.end) return;
+    mode.value = state.early ? 'full' : 'early';
+    run.focus({ preventScroll: true });
+    mode.dispatchEvent(new Event('change'));
+    run.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
   step.addEventListener('click', () => {
     advance(true);
     pause();
@@ -532,4 +543,23 @@ const printProjectTools = document.querySelector('.project-print');
 if (typeof window.print === 'function') {
   printProjectTools.hidden = false;
   printProjectTools.querySelector('button').addEventListener('click', () => window.print());
+}
+
+const pearsonDownload = document.querySelector('.pearson-download');
+if (pearsonDownload && typeof URL.createObjectURL === 'function') {
+  pearsonDownload.hidden = false;
+  pearsonDownload.addEventListener('click', () => {
+    const rows = [...document.querySelectorAll('#pearson tbody tr')];
+    const lines = ['X;Y (A);Y (B)', ...rows.map(row => [...row.cells].map(cell => cell.textContent.trim()).join(';'))];
+    const blob = new Blob(['\ufeff', lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'pearson-anscombe.csv';
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
 }
