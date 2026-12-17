@@ -5,14 +5,15 @@ const toggle = document.querySelector('.menu-toggle');
 const nav = document.querySelector('.navlinks');
 const navLinks = [...nav.querySelectorAll('a')];
 function sizeAnchorOffset() {
-  document.documentElement.style.setProperty('--portfolio-header-height', header.offsetHeight + 'px');
+  const root = document.documentElement;
+  const height = header.offsetHeight;
+  root.style.setProperty('--portfolio-header-height', height + 'px');
+  // Let the header scroll away if enlarged text takes up too much of the screen.
+  root.classList.toggle('portfolio-unpin', height > window.innerHeight * .35);
 }
 sizeAnchorOffset();
-if ('ResizeObserver' in window) {
-  new ResizeObserver(sizeAnchorOffset).observe(header);
-} else {
-  window.addEventListener('resize', sizeAnchorOffset, { passive: true });
-}
+window.addEventListener('resize', sizeAnchorOffset, { passive: true });
+if ('ResizeObserver' in window) new ResizeObserver(sizeAnchorOffset).observe(header);
 
 function closeMenu() {
   nav.classList.remove('open');
@@ -563,3 +564,31 @@ if (pearsonDownload && typeof URL.createObjectURL === 'function') {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   });
 }
+
+const pearsonCopy = document.querySelector('#copy-pearson-link');
+const pearsonFeedback = document.querySelector('#pearson-share-status');
+const pearsonAddress = document.querySelector('#pearson-share-url');
+const pearsonManual = pearsonAddress.closest('label');
+let pearsonCopyRequest = 0;
+pearsonCopy.closest('.pearson-share').hidden = false;
+pearsonCopy.addEventListener('click', async () => {
+  const request = ++pearsonCopyRequest;
+  const address = 'https://pagina-web-beta.onrender.com/#pearson';
+  pearsonFeedback.textContent = '';
+  try {
+    await navigator.clipboard.writeText(address);
+    if (request !== pearsonCopyRequest) return;
+    if (document.activeElement === pearsonAddress) pearsonCopy.focus();
+    pearsonManual.hidden = true;
+    pearsonFeedback.textContent = 'Enlace copiado.';
+  } catch {
+    if (request !== pearsonCopyRequest) return;
+    pearsonAddress.value = address;
+    pearsonManual.hidden = false;
+    pearsonFeedback.textContent = 'Copia el enlace manualmente.';
+    if (document.activeElement === pearsonCopy || document.activeElement === document.body) {
+      pearsonAddress.focus();
+      pearsonAddress.select();
+    }
+  }
+});

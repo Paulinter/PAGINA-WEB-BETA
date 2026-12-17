@@ -345,7 +345,17 @@ h1, h2, h3, .lab-stats dt, .file-type, .hero .section-label { overflow-wrap: any
 
 /* Keep anchor targets below the real header, including text that wraps. */
 html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem); }
+@media screen {
+  html.portfolio-unpin { scroll-padding-top: min(.75rem,4vh); }
+  .portfolio-unpin .site-header { position: relative; }
+}
+
 @media (max-width: 700px) {
+  /* Keep room for the brand text when large text enlarges the surrounding UI. */
+  .navigation { width: calc(100% - min(2rem,8vw)); min-height: min(4rem,76px); gap: min(1rem,2vw); }
+  .navigation .brand { gap: min(.7rem,3vw); }
+  .menu-toggle { inline-size: clamp(44px,2.75rem,56px); block-size: clamp(44px,2.75rem,56px); }
+  .menu-toggle span { inline-size: min(1rem,24px); }
   .navlinks {
     max-height: max(3.5rem, calc(100dvh - var(--portfolio-header-height, 4rem) - .5rem));
     overflow-y: auto;
@@ -501,6 +511,9 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
     .lab-top, .lab-body { padding-inline: min(.8rem,4vw); }
     .lab-top h2, .controls button { min-width: 0; }
     #run { min-width: min(4.2rem,100%); }
+    #reset { min-inline-size: 0; padding-inline: min(.65em,3cqi); gap: min(.4em,2cqi); }
+    #reset .icon { inline-size: min(1em,8cqi); block-size: min(1em,8cqi); }
+
     #bars { gap: min(.35rem,2cqi); }
     #bars li { min-width: 0; font-size: clamp(.48rem,5cqi,.96rem); }
     .lab-key li, :is(.lab-example, .lab-speed, .lab-mode) label, #explanation { overflow-wrap: anywhere; }
@@ -672,3 +685,15 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 
 .pearson-download { max-inline-size: 100%; min-height: 44px; overflow-wrap: anywhere; background: #15243b; color: var(--ice); border: 1px solid #6c88aa; border-radius: .7rem; padding: .5rem .8rem; margin-bottom: .7rem; font-weight: 700; }
 .pearson-download:hover { border-color: var(--ice); }
+
+/* Optional, static comparison without running a larger simulation. */
+.lab-scale { margin-block-start: .9rem; border-top: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
+.lab-scale summary { cursor: pointer; min-block-size: 44px; padding-block: .5rem; color: var(--ice); font-weight: 700; }
+.lab-scale summary:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.lab-scale p { margin-block: .35rem .6rem; }
+.lab-scale dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: min(.5rem,3vw); margin: .65rem 0; }
+.lab-scale dl > div { padding: min(.55rem,4vw); min-inline-size: 0; border: 1px solid #7489a7; border-radius: .55rem; }
+.lab-scale dt { font-weight: 650; }
+.lab-scale dd { margin: 0; }
+.lab-scale dd strong { display: block; color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (forced-colors: active) { .lab-scale summary:focus-visible { outline-color: Highlight; } }
