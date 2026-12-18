@@ -502,6 +502,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
   main { container: portfolio-content / inline-size; }
   .hero-copy .actions > :is(a, button), .controls button { max-width: 100%; overflow-wrap: anywhere; }
   .hero-copy .actions > :is(a, button) { min-width: 0; padding-inline: min(1.15rem,4vw); gap: min(.7rem,2vw); }
+  .hero-copy .actions > .text-link { min-height: 44px; }
   .hero-copy .actions .icon, .hero-copy .actions [aria-hidden="true"] { flex: none; }
   .lab { container: portfolio-lab / inline-size; }
   @container portfolio-content (max-width: 44rem) {
@@ -605,7 +606,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 
 @media screen {
   .project-card { container: project-card / inline-size; }
-  @container project-card (max-width: 7rem) {
+  @container project-card (max-width: 11rem) {
     .project-art {
       height: auto;
       min-height: 44px;
@@ -658,7 +659,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 .pearson-charts figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem .65rem; }
 .pearson-charts figcaption span { color: var(--ice); font-weight: 700; }
 .pearson-charts svg { display: block; width: 100%; max-width: 23rem; height: auto; margin-inline: auto; }
-.pearson-charts text { fill: var(--ink); font: 13px var(--display); }
+.pearson-charts text { fill: var(--ink); font: 650 16px var(--display); }
 .pearson-charts path { stroke: var(--line); fill: none; }
 .pearson-charts .pearson-axis { stroke: var(--muted); }
 .pearson-charts circle { fill: var(--ice); stroke: var(--bg); stroke-width: 1px; }
