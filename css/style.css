@@ -667,7 +667,15 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 .pearson-panel summary { cursor: pointer; min-height: 44px; padding-block: .5rem; font-weight: 700; }
 .pearson-panel :is(summary,a):focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 .pearson-panel details p { padding-bottom: .65rem; }
-.pearson-panel table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: .2rem 0 .85rem; text-align: center; font-variant-numeric: tabular-nums; }
+.pearson-data { container: pearson-data / inline-size; }
+.pearson-table-hint { display: none; color: var(--muted); }
+@container pearson-data (max-width: 7.5rem) {
+  .pearson-data .pearson-table-hint { display: block; }
+}
+.pearson-table-scroll { overflow-x: auto; margin-block: .2rem .85rem; }
+.pearson-table-scroll:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.pearson-panel table { width: 100%; min-inline-size: 7.5rem; border-collapse: collapse; text-align: center; font-variant-numeric: tabular-nums; }
+.pearson-panel table :is(th,td) { white-space: nowrap; }
 .pearson-panel :is(th,td) { border-bottom: 1px solid var(--line); padding: .2rem min(.2rem,1vw); }
 .pearson-panel caption { color: var(--muted); }
 .pearson-source { color: var(--muted); font-size: .9rem; padding-top: .6rem; }
@@ -680,9 +688,9 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 }
 @media print { #pearson { display: none !important; } }
 
-.pearson-jump { display: flex; align-items: center; gap: .35em; width: fit-content; max-width: 100%; min-height: 44px; padding-block: .3rem; color: var(--ice); font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
-.pearson-jump span { flex: none; }
-@media print { .pearson-jump { display: none !important; } }
+.pearson-jump, .pearson-return { display: flex; align-items: center; gap: .35em; width: fit-content; max-width: 100%; min-height: 44px; padding-block: .3rem; color: var(--ice); font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
+.pearson-jump span, .pearson-return span { flex: none; }
+@media print { .pearson-jump, .pearson-return { display: none !important; } }
 
 .pearson-download { max-inline-size: 100%; min-height: 44px; overflow-wrap: anywhere; background: #15243b; color: var(--ice); border: 1px solid #6c88aa; border-radius: .7rem; padding: .5rem .8rem; margin-bottom: .7rem; font-weight: 700; }
 .pearson-download:hover { border-color: var(--ice); }
@@ -697,4 +705,82 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 .lab-scale dt { font-weight: 650; }
 .lab-scale dd { margin: 0; }
 .lab-scale dd strong { display: block; color: var(--ink); font-variant-numeric: tabular-nums; }
+@media screen {
+  .lab-scale dd { container-type: inline-size; }
+  .lab-scale dd strong {
+    font-size: min(1em, 16cqi);
+    white-space: nowrap;
+  }
+}
+@media screen and (max-width: 700px) {
+  /* Keep the lab wide enough when the visitor enlarges the root text. */
+  .hero.wrap { width: min(calc(100% - min(2rem, 10vw)), 36rem); }
+}
 @media (forced-colors: active) { .lab-scale summary:focus-visible { outline-color: Highlight; } }
+
+/* Give the home links and direct email a comfortable target on touchscreens. */
+@media (pointer: coarse) {
+  .navigation .brand, .footer .brand { min-block-size: 44px; }
+  .email-row .contact-address {
+    display: inline-flex; align-items: center;
+    min-block-size: 44px; min-inline-size: 0; max-inline-size: 100%;
+  }
+}
+
+/* Keep the project sheet and its close control inside the viewport at large text sizes. */
+.project-dialog {
+  container: portfolio-dialog / inline-size;
+  inline-size: min(35rem, calc(100% - min(2rem, 8vw)));
+  max-inline-size: calc(100% - min(2rem, 8vw));
+  max-block-size: calc(100vh - min(2rem, 8vh));
+  max-block-size: calc(100dvh - min(2rem, 8vh));
+}
+.project-dialog[open] { grid-template-columns: minmax(0,1fr); }
+.dialog-content { min-inline-size: 0; }
+.dialog-close .dialog-close-label { font-size: inherit; }
+@container portfolio-dialog (max-width: 14rem) {
+  .project-dialog .dialog-bar { justify-content: end; padding: 6px 12px; }
+  .project-dialog :is(.dialog-caption, .dialog-close-label) { display: none; }
+  .project-dialog .dialog-close {
+    display: grid; place-items: center; padding: 0;
+    inline-size: 44px; block-size: 44px; min-inline-size: 44px; min-block-size: 44px;
+  }
+  .project-dialog .dialog-close [aria-hidden="true"] { font-size: min(1.15rem, 30px); line-height: 1; }
+  .project-dialog .dialog-content { padding-inline: 12px; }
+}
+
+.project-dialog .dialog-content .button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  padding-inline: min(1.15rem, 4vw);
+  gap: min(.6rem, 2vw);
+  text-align: start;
+}
+.project-dialog .dialog-content .button > :is(.icon, [aria-hidden="true"]) { flex: none; }
+
+.contact-copy .text-link > .contact-github-label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@container portfolio-content (max-width: 8rem) {
+  .contact-copy .text-link:has(> .contact-github-label) {
+    display: block;
+    min-block-size: 44px;
+    overflow-wrap: anywhere;
+  }
+  .contact-copy .text-link:has(> .contact-github-label) .icon {
+    display: inline-block;
+    vertical-align: middle;
+    inline-size: min(1em, 24px);
+    block-size: min(1em, 24px);
+  }
+}
+
+.pearson-charts figure { container: pearson-figure / inline-size; }
+.pearson-value { white-space: nowrap; }
+@container pearson-figure (max-width: 5.5rem) {
+  .pearson-value { font-size: min(1em, 30cqi); }
+}

@@ -72,8 +72,10 @@ if ('IntersectionObserver' in window) {
     (entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
+        // The statistics lab is reached from Projects and belongs with it in the menu.
+        const current = entry.target.id === 'pearson' ? 'proyectos' : entry.target.id;
         navLinks.forEach((link) => {
-          const active = link.hash === '#' + entry.target.id;
+          const active = link.hash === '#' + current;
           link.classList.toggle('active', active);
           if (active) link.setAttribute('aria-current', 'location');
           else link.removeAttribute('aria-current');
