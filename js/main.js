@@ -548,6 +548,34 @@ if (typeof window.print === 'function') {
   printProjectTools.querySelector('button').addEventListener('click', () => window.print());
 }
 
+if ('ResizeObserver' in window) {
+  for (const plot of document.querySelectorAll('.pearson-plot')) {
+    const chart = plot.querySelector('svg');
+    const syncPlotTab = () => {
+      plot.tabIndex = plot.scrollWidth > plot.clientWidth ? 0 : -1;
+    };
+    const observer = new ResizeObserver(syncPlotTab);
+    observer.observe(plot);
+    observer.observe(chart);
+    syncPlotTab();
+  }
+}
+
+const pearsonData = document.querySelector('.pearson-data');
+if (pearsonData && 'ResizeObserver' in window) {
+  const scrollRegion = pearsonData.querySelector('.pearson-table-scroll');
+  const dataTable = scrollRegion.querySelector('table');
+  const updateScrollCue = () => {
+    if (!pearsonData.open || !scrollRegion.clientWidth) return;
+    const cue = scrollRegion.scrollWidth > scrollRegion.clientWidth ? 'overflow' : 'fits';
+    if (pearsonData.dataset.scrollCue !== cue) pearsonData.dataset.scrollCue = cue;
+  };
+  const observer = new ResizeObserver(updateScrollCue);
+  observer.observe(scrollRegion);
+  observer.observe(dataTable);
+  pearsonData.addEventListener('toggle', updateScrollCue);
+}
+
 const pearsonDownload = document.querySelector('.pearson-download');
 if (pearsonDownload && typeof URL.createObjectURL === 'function') {
   pearsonDownload.hidden = false;
@@ -566,6 +594,36 @@ if (pearsonDownload && typeof URL.createObjectURL === 'function') {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   });
 }
+
+// Only restore a contact field that was visible just before the layout shrank.
+const contactFields = '#contacto .contact-form :is(#nombre,#email,#mensaje)';
+let contactViewportHeight = window.innerHeight;
+let visibleContactField = null;
+function contactFieldIsVisible(field) {
+  const rect = field.getBoundingClientRect();
+  const top = getComputedStyle(header).position === 'sticky'
+    ? Math.max(0, header.getBoundingClientRect().bottom)
+    : 0;
+  const visibleHeight = Math.min(window.innerHeight, rect.bottom) - Math.max(top, rect.top);
+  return visibleHeight >= Math.min(24, rect.height) && rect.height > 0;
+}
+function rememberContactField() {
+  if (window.innerHeight !== contactViewportHeight) return;
+  const field = document.activeElement;
+  visibleContactField = field?.matches(contactFields) && contactFieldIsVisible(field) ? field : null;
+}
+document.addEventListener('focusin', rememberContactField);
+window.addEventListener('scroll', rememberContactField, { passive: true });
+window.addEventListener('resize', () => {
+  const newHeight = window.innerHeight;
+  const field = visibleContactField;
+  const shrank = newHeight < contactViewportHeight;
+  contactViewportHeight = newHeight;
+  if (shrank && field && document.activeElement === field && !contactFieldIsVisible(field)) {
+    field.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  }
+  rememberContactField();
+}, { passive: true });
 
 const pearsonCopy = document.querySelector('#copy-pearson-link');
 const pearsonFeedback = document.querySelector('#pearson-share-status');
