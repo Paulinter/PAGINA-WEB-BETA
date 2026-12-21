@@ -294,6 +294,14 @@ dialog.addEventListener('close', () => {
     dialogTrigger?.focus();
   }
 });
+// Back/Forward can change the filter while a project dialog is open.
+// Close only if its card was hidden, and return focus to the project section.
+window.addEventListener('popstate', () => {
+  if (!dialog.open || !dialogTrigger?.closest('.project-card')?.hidden) return;
+  dialog.close();
+  document.getElementById('proyectos').focus();
+});
+
 const copyButton = document.querySelector('.copy-email');
 const copyFeedback = document.querySelector('.copy-feedback');
 const copyManual = document.querySelector('.copy-manual');
@@ -325,17 +333,54 @@ copyButton.addEventListener('click', async () => {
 });
 const form = document.querySelector('.contact-form');
 const submit = form.querySelector('[type="submit"]');
+const messageField = form.elements.mensaje;
+const messageLimit = document.getElementById('message-limit');
+const messageLimitStatus = document.getElementById('message-limit-status');
+const messageCount = document.createElement('span');
+messageCount.className = 'message-count-number';
+const remainingCount = document.createElement('span');
+remainingCount.className = 'message-count-number';
+const maxMessage = messageField.maxLength;
+let messageLimitState = '';
+const overLimitNote = document.createElement('span');
+messageLimit.replaceChildren(messageCount, document.createTextNode(' de '), remainingCount, document.createTextNode(' caracteres.'), overLimitNote);
+function updateMessageCount() {
+  // Native form serialization uses CRLF for each line break; the server checks the submitted length.
+  const count = messageField.value.replace(/\n/g, '\r\n').length;
+  const state = count > maxMessage ? 'over' : count === maxMessage ? 'at' : '';
+  messageCount.textContent = count;
+  remainingCount.textContent = maxMessage;
+  overLimitNote.textContent = state === 'over' ? ' Reduce el mensaje.' : '';
+  messageLimit.classList.toggle('at-limit', state !== '');
+  messageLimit.classList.toggle('over-limit', state === 'over');
+  messageField.setCustomValidity(state === 'over'
+    ? 'Reduce el mensaje a un máximo de ' + maxMessage + ' caracteres, contando los saltos de línea.'
+    : messageField.value && !messageField.value.trim() ? 'Escribe algo más que espacios.' : '');
+  if (state !== messageLimitState) {
+    messageLimitStatus.textContent = state === 'over' ? 'Superaste el límite. Reduce el mensaje.' : state === 'at' ? 'Llegaste al límite del mensaje.' : '';
+    messageLimitState = state;
+  }
+}
+messageField.addEventListener('input', updateMessageCount);
+window.addEventListener('pageshow', updateMessageCount);
+updateMessageCount();
 function resetSubmit() {
   submit.disabled = false;
   submit.removeAttribute('aria-busy');
   submit.querySelector('span').textContent = 'Enviar mensaje';
 }
-for (const field of [form.elements.nombre, form.elements.mensaje]) {
+for (const field of [form.elements.nombre]) {
   field.addEventListener('input', () => {
     field.setCustomValidity(field.value.trim() ? '' : 'Escribe algo más que espacios.');
   });
 }
 form.addEventListener('submit', (event) => {
+  updateMessageCount();
+  if (!messageField.checkValidity()) {
+    event.preventDefault();
+    messageField.reportValidity();
+    return;
+  }
   if (localPreview) {
     event.preventDefault();
     const live = 'https://pagina-web-beta.onrender.com/#contacto';
@@ -652,3 +697,52 @@ pearsonCopy.addEventListener('click', async () => {
     }
   }
 });
+
+// The comparison uses the same 11 rows as the table and CSV, not a second dataset.
+const pearsonSimulator = document.querySelector('.pearson-simulator');
+if (pearsonSimulator) {
+  const choice = pearsonSimulator.querySelector('#pearson-x');
+  const rows = new Map([...document.querySelectorAll('.pearson-data tbody tr')].map(row => {
+    const [x, a, b] = [...row.cells].map(cell => cell.textContent.trim());
+    return [Number(x), [a, b].map(value => Math.round(Number(value.replace(',', '.')) * 100))];
+  }));
+  const plots = [...document.querySelectorAll('.pearson-charts svg')].map(svg => {
+    const points = [...svg.querySelectorAll('circle')];
+    const guide = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    guide.setAttribute('class', 'pearson-residual-guide');
+    guide.setAttribute('aria-hidden', 'true');
+    guide.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.insertBefore(guide, points[0]);
+    return { points, guide };
+  });
+  const guideKey = document.querySelector('.pearson-guide-key');
+  const decimal = cents => (cents / 100).toFixed(2).replace('.', ',');
+  const signed = cents => (cents < 0 ? '−' : cents > 0 ? '+' : '') + decimal(Math.abs(cents));
+  function updatePearsonExample() {
+    const x = Number(choice.value);
+    if (!rows.has(x)) return;
+    const [a, b] = rows.get(x);
+    const predicted = 300 + 50 * x;
+    document.getElementById('pearson-predicted').textContent = decimal(predicted);
+    document.getElementById('pearson-observed-a').textContent = decimal(a);
+    document.getElementById('pearson-observed-b').textContent = decimal(b);
+    document.getElementById('pearson-residual-value-a').textContent = signed(a - predicted);
+    document.getElementById('pearson-residual-value-b').textContent = signed(b - predicted);
+    document.getElementById('pearson-selected-x').textContent = 'x = ' + x;
+    // The chart already uses x=4..14, y=2..12, from (38,158) at (4,2).
+    const index = [...rows.keys()].indexOf(x);
+    const fittedY = 158 - (predicted / 100 - 2) * 13;
+    for (const { points, guide } of plots) {
+      points.forEach((p, i) => p.classList.toggle('pearson-selected-point', i === index));
+      const point = points[index];
+      const plotX = Number(point.getAttribute('cx'));
+      const plotY = Number(point.getAttribute('cy'));
+      guide.setAttribute('d', 'M' + plotX + ' ' + plotY + 'V' + fittedY +
+        'M' + (plotX - 4) + ' ' + fittedY + 'h8');
+    }
+  }
+  choice.addEventListener('change', updatePearsonExample);
+  updatePearsonExample();
+  pearsonSimulator.hidden = false;
+  guideKey.hidden = false;
+}

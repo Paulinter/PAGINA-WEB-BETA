@@ -808,3 +808,110 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 @container pearson-figure (max-width: 5.5rem) {
   .pearson-value { font-size: min(1em, 30cqi); }
 }
+
+/* At extreme text sizes preserve the action labels rather than clipping them
+   beside decorative icons. Normal project cards keep their original artwork. */
+@media screen {
+  @container project-card (max-width: 6rem) {
+    .project-actions :is(.project-details, .project-code) {
+      width: 100%;
+      padding-inline: min(.45em, 2vw);
+      text-align: center;
+    }
+    .project-actions .project-code > span { min-inline-size: 0; }
+    .project-actions :is(.project-details, .project-code) > :is(.icon, [aria-hidden="true"]) {
+      display: none;
+    }
+  }
+}
+
+/* Compare the existing Anscombe pairs with the rounded fit, without changing the data. */
+.pearson-simulator:not([hidden]) {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  background: var(--bg);
+  padding: min(.8rem, 3vw);
+  margin-block-end: 1rem;
+}
+#pearson-fit:not(:checked) ~ .pearson-simulator { display: none; }
+.pearson-simulator h3 { margin-block-end: .35rem; }
+.pearson-simulator p { color: var(--muted); margin-block-end: .75rem; }
+.pearson-simulator label { display: block; font-weight: 700; }
+.pearson-simulator select {
+  display: block;
+  margin-block: .35rem .75rem;
+  min-height: 44px;
+  inline-size: min(100%, 9rem);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  padding: .3em min(.45em, 3vw);
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid #7489a7;
+  border-radius: .5rem;
+  font: inherit;
+}
+.pearson-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: min(.55rem, 3vw); margin: 0; }
+.pearson-comparison > div { min-inline-size: 0; padding: min(.65rem, 3vw); border: 1px solid var(--line); border-radius: .5rem; }
+.pearson-comparison dt { color: var(--muted); font-size: .85rem; }
+.pearson-comparison dd { margin: .2rem 0 0; font-weight: 700; font-size: 1.25rem; color: var(--ice); font-variant-numeric: tabular-nums; }
+.pearson-comparison dd.pearson-residual { font-size: .85rem; color: var(--ink); font-weight: 500; }
+
+.pearson-comparison > div { container-type: inline-size; }
+.pearson-comparison dd:not(.pearson-residual) {
+  font-size: clamp(16px, 26cqi, 1.25rem);
+  white-space: nowrap;
+}
+.pearson-residual span {
+  font-size: clamp(16px, 24cqi, .85rem);
+  white-space: nowrap;
+}
+
+/* The selected observation is marked by a larger outlined point and the true
+   vertical residual, on the same existing chart scale. */
+.pearson-guide-key:not([hidden]) { grid-column: 1 / -1; margin: 0; color: var(--muted); min-inline-size: 0; }
+.pearson-guide-sample { display: inline-block; width: .65em; height: .65em; border: 2px solid #ffdb72; border-radius: 50%; vertical-align: baseline; }
+.pearson-guide-key strong { color: var(--ink); }
+#pearson-fit:not(:checked) ~ .pearson-guide-key,
+#pearson-fit:not(:checked) ~ .pearson-charts .pearson-residual-guide { display: none; }
+.pearson-charts .pearson-residual-guide { stroke: #ffdb72; stroke-width: 2; stroke-linecap: round; fill: none; }
+#pearson-fit:checked ~ .pearson-charts circle.pearson-selected-point {
+  stroke: #ffdb72;
+  stroke-width: 2;
+  r: 6px;
+}
+@media (forced-colors: active) {
+  .pearson-guide-sample { border-color: CanvasText; }
+  .pearson-charts .pearson-residual-guide,
+  #pearson-fit:checked ~ .pearson-charts circle.pearson-selected-point { stroke: CanvasText; }
+}
+
+/* On mid-width cards keep A and B next to each other, below their shared prediction. */
+.pearson-simulator { container: pearson-comparison / inline-size; }
+@container pearson-comparison (max-width: 29rem) {
+  .pearson-comparison > div:first-child { grid-column: 1 / -1; }
+}
+
+/* Show the native message length limit before the visitor tries to submit. */
+.message-limit { margin: -.15rem 0 .85rem; color: var(--muted); font-size: .86rem; line-height: 1.5; text-align: end; overflow-wrap: anywhere; }
+.message-count-number { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.message-limit.at-limit { color: var(--ink); font-weight: 700; }
+#message-limit-status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media screen and (max-width: 40rem) {
+  .contact-grid.wrap { width: min(calc(100% - min(2rem,10vw)),36rem); }
+}
+@container portfolio-content (max-width: 5rem) {
+  .contact-form { padding-inline: min(clamp(1.2rem,2.5vw,2rem),5vw); }
+}
+
+.message-limit { margin-block-end: .1rem; }
+.message-limit-detail { margin: 0 0 .85rem; color: var(--muted); font-size: .8rem; line-height: 1.5; text-align: end; overflow-wrap: anywhere; }
+.message-limit.over-limit { color: var(--red); }
+
+/* Keep examples readable while preserving the system palette in forced-colors mode. */
+@media (forced-colors: none) {
+  .contact-form :is(input,textarea)::placeholder { color: #a0afc3; opacity: 1; }
+}
