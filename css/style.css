@@ -702,6 +702,15 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 .pearson-panel table :is(th,td) { white-space: nowrap; }
 .pearson-panel :is(th,td) { border-bottom: 1px solid var(--line); padding: .2rem min(.2rem,1vw); }
 .pearson-panel caption { color: var(--muted); }
+.pearson-table-selected { color: var(--ink); overflow-wrap: anywhere; }
+.pearson-data tbody tr[aria-current="true"] :is(th,td) {
+  background: #25394c;
+  border-block: 2px solid #ffdb72;
+}
+.pearson-data tbody tr[aria-current="true"] th { text-decoration: underline; text-underline-offset: .16em; }
+@media (forced-colors: active) {
+  .pearson-data tbody tr[aria-current="true"] :is(th,td) { border-block-color: CanvasText; }
+}
 .pearson-source { color: var(--muted); font-size: .9rem; padding-top: .6rem; }
 .pearson-source a { color: var(--ice); text-decoration: underline; }
 @media (forced-colors: active) {
@@ -915,3 +924,23 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 @media (forced-colors: none) {
   .contact-form :is(input,textarea)::placeholder { color: #a0afc3; opacity: 1; }
 }
+
+/* Help stays readable and wraps even at large text sizes. */
+.manual-copy-help { color: var(--muted); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* Show the numerical difference without expanding the main lab by default. */
+.pearson-calculation { margin-block: .55rem 1rem; overflow-wrap: anywhere; }
+.pearson-calculation h3 { font-size: 1.05rem; margin-block: 0 .5rem; }
+.pearson-formula { color: var(--ice); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pearson-calculation-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: min(.65rem,3vw); margin-block: .25rem .75rem; }
+.pearson-calculation-grid > section { min-inline-size: 0; border: 1px solid #7489a7; border-radius: .6rem; padding: min(.65rem,3vw); background: var(--bg); }
+.pearson-calculation-grid h4 { margin-block: 0 .35rem; font-size: 1rem; }
+.pearson-calculation-grid p { padding-bottom: .3rem; margin: 0; font-variant-numeric: tabular-nums; }
+.pearson-calculation-grid .pearson-calculation-result { color: var(--ice); font-size: 1.15rem; font-weight: 700; }
+
+#pearson-table-return {
+  color: var(--ice); background: #15243b; border: 1px solid #7489a7;
+  border-radius: .6rem; padding: .45rem min(.75rem,4vw); font: inherit; font-weight: 700;
+  min-block-size: 44px; max-inline-size: 100%; overflow-wrap: anywhere; margin-block: 0 .7rem; cursor: pointer;
+}
+#pearson-table-return:hover { border-color: var(--ice); }

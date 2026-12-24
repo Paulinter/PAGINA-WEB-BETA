@@ -98,7 +98,7 @@ const validFilters = new Set(filters.map((button) => button.dataset.filter));
 const filterCopy = document.querySelector('#copy-project-filter');
 const filterCopyStatus = document.querySelector('#project-share-status');
 const filterUrl = document.querySelector('#project-share-url');
-const filterManual = filterUrl.closest('label');
+const filterManual = filterUrl.closest('.project-share-manual');
 let selectedFilter;
 let copyRequest = 0;
 filterCopy.addEventListener('click', async () => {
@@ -236,6 +236,7 @@ const projects = {
 const dialog = document.querySelector('.project-dialog');
 const dialogLab = dialog.querySelector('#dialog-lab');
 let dialogTrigger;
+let dialogOpenHash = '';
 function showProject(key, trigger) {
   const project = projects[key];
   if (!project) return;
@@ -257,6 +258,7 @@ function showProject(key, trigger) {
   else repoLink.removeAttribute('href');
   dialogLab.hidden = key !== 'algorithms';
   dialogTrigger = trigger;
+  dialogOpenHash = location.hash;
   dialog.showModal();
   dialog.dispatchEvent(new Event('project-opened'));
   dialog.querySelector('.dialog-content').scrollTop = 0;
@@ -294,11 +296,20 @@ dialog.addEventListener('close', () => {
     dialogTrigger?.focus();
   }
 });
-// Back/Forward can change the filter while a project dialog is open.
-// Close only if its card was hidden, and return focus to the project section.
+// Back/Forward can change the section or filter while a project dialog is open.
 window.addEventListener('popstate', () => {
-  if (!dialog.open || !dialogTrigger?.closest('.project-card')?.hidden) return;
+  if (!dialog.open) return;
+  const sectionChanged = location.hash !== dialogOpenHash;
+  const cardHidden = dialogTrigger?.closest('.project-card')?.hidden;
+  if (!sectionChanged && !cardHidden) return;
   dialog.close();
+  if (sectionChanged) {
+    const destination = document.getElementById((location.hash || '#inicio').slice(1));
+    if (destination?.matches('main section[id][tabindex="-1"], #lab-title')) {
+      destination.focus({ preventScroll: true });
+      return;
+    }
+  }
   document.getElementById('proyectos').focus();
 });
 
@@ -369,11 +380,7 @@ function resetSubmit() {
   submit.removeAttribute('aria-busy');
   submit.querySelector('span').textContent = 'Enviar mensaje';
 }
-for (const field of [form.elements.nombre]) {
-  field.addEventListener('input', () => {
-    field.setCustomValidity(field.value.trim() ? '' : 'Escribe algo más que espacios.');
-  });
-}
+// The name uses a native pattern so validation also follows autofill and works without JS.
 form.addEventListener('submit', (event) => {
   updateMessageCount();
   if (!messageField.checkValidity()) {
@@ -673,7 +680,12 @@ window.addEventListener('resize', () => {
 const pearsonCopy = document.querySelector('#copy-pearson-link');
 const pearsonFeedback = document.querySelector('#pearson-share-status');
 const pearsonAddress = document.querySelector('#pearson-share-url');
-const pearsonManual = pearsonAddress.closest('label');
+const pearsonManual = pearsonAddress.closest('.project-share-manual');
+// These readonly fields contain a complete address to copy, not editable text.
+[filterUrl, copyValue, pearsonAddress].forEach(field => {
+  field.addEventListener('focus', () => field.select());
+  field.addEventListener('click', () => field.select());
+});
 let pearsonCopyRequest = 0;
 pearsonCopy.closest('.pearson-share').hidden = false;
 pearsonCopy.addEventListener('click', async () => {
@@ -702,7 +714,15 @@ pearsonCopy.addEventListener('click', async () => {
 const pearsonSimulator = document.querySelector('.pearson-simulator');
 if (pearsonSimulator) {
   const choice = pearsonSimulator.querySelector('#pearson-x');
-  const rows = new Map([...document.querySelectorAll('.pearson-data tbody tr')].map(row => {
+  const tableRows = [...document.querySelectorAll('.pearson-data tbody tr')];
+  const tableSelection = document.querySelector('.pearson-table-selected');
+  const tableSelectionX = document.getElementById('pearson-table-selected-x');
+  const tableReturn = document.getElementById('pearson-table-return');
+  tableReturn.addEventListener('click', () => {
+    choice.focus({ preventScroll: true });
+    choice.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
+  const rows = new Map(tableRows.map(row => {
     const [x, a, b] = [...row.cells].map(cell => cell.textContent.trim());
     return [Number(x), [a, b].map(value => Math.round(Number(value.replace(',', '.')) * 100))];
   }));
@@ -741,8 +761,65 @@ if (pearsonSimulator) {
         'M' + (plotX - 4) + ' ' + fittedY + 'h8');
     }
   }
-  choice.addEventListener('change', updatePearsonExample);
+  // When enlarged text makes the plots scrollable, reveal the same chosen
+  // observation in both charts. Never move the page vertically or the focus.
+  const fitToggle = document.getElementById('pearson-fit');
+  function syncPearsonTableSelection() {
+    const x = Number(choice.value);
+    const selected = fitToggle.checked && rows.has(x);
+    tableSelection.hidden = !selected;
+    tableReturn.hidden = !selected;
+    tableSelectionX.textContent = 'x = ' + x;
+    tableRows.forEach(row => {
+      if (selected && Number(row.cells[0].textContent) === x) row.setAttribute('aria-current', 'true');
+      else row.removeAttribute('aria-current');
+    });
+  }
+  function revealPearsonSelection() {
+    if (!fitToggle.checked) return;
+    for (const {points} of plots) {
+      const point = points.find(p => p.classList.contains('pearson-selected-point'));
+      const plot = point?.closest('.pearson-plot');
+      if (!plot || plot.scrollWidth <= plot.clientWidth) continue;
+      const frame = plot.getBoundingClientRect();
+      const marker = point.getBoundingClientRect();
+      if (marker.left >= frame.left && marker.right <= frame.right) continue;
+      const center = (marker.left + marker.right) / 2 - frame.left;
+      plot.scrollTo({left: plot.scrollLeft + center - plot.clientWidth / 2, behavior: 'instant'});
+    }
+  }
+  choice.addEventListener('change', () => {
+    updatePearsonExample();
+    syncPearsonTableSelection();
+    revealPearsonSelection();
+  });
+  fitToggle.addEventListener('change', () => {
+    syncPearsonTableSelection();
+    revealPearsonSelection();
+  });
   updatePearsonExample();
+  syncPearsonTableSelection();
   pearsonSimulator.hidden = false;
   guideKey.hidden = false;
+  // A narrower layout or enlarged text can hide the selected point without
+  // changing its value. Reveal it only when the horizontal geometry changes,
+  // not when the visitor pans a chart or the layout merely grows taller.
+  const scrollPlots = plots.map(({ points }) => points[0].closest('.pearson-plot'));
+  const plotWidths = () => scrollPlots.map(plot => plot.clientWidth + ':' + plot.scrollWidth).join('|');
+  let previousPlotWidths = plotWidths();
+  function onPearsonLayoutChange() {
+    const widths = plotWidths();
+    if (widths === previousPlotWidths) return;
+    previousPlotWidths = widths;
+    revealPearsonSelection();
+  }
+  if ('ResizeObserver' in window) {
+    const resizePlots = new ResizeObserver(onPearsonLayoutChange);
+    scrollPlots.forEach(plot => {
+      resizePlots.observe(plot);
+      resizePlots.observe(plot.querySelector('svg'));
+    });
+  } else {
+    window.addEventListener('resize', onPearsonLayoutChange, { passive: true });
+  }
 }

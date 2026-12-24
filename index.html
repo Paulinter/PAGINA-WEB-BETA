@@ -30,8 +30,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css?v=bec0f1b96db9" />
-    <script src="js/main.js?v=2b8eccfdd567" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=1f99b8e214b5" />
+    <script src="js/main.js?v=6b837aa5019d" defer></script>
   </head>
   <body>
     <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -195,10 +195,11 @@
             <p id="project-share-status" class="project-share-status" role="status"></p>
           </div>
         </div>
-        <label class="project-share-manual" for="project-share-url" hidden>
-          Enlace para copiar
-          <input type="url" id="project-share-url" readonly autocomplete="off" spellcheck="false">
-        </label>
+        <div class="project-share-manual" hidden>
+          <label for="project-share-url">Enlace para copiar</label>
+          <input type="url" id="project-share-url" readonly autocomplete="off" spellcheck="false" aria-describedby="project-copy-help">
+          <small class="manual-copy-help" id="project-copy-help">Toca el campo para seleccionar todo y elige Copiar. Con teclado, usa Ctrl+C (Cmd+C en Mac).</small>
+        </div>
         <a class="pearson-jump" href="#pearson">Ver laboratorio de Pearson <span aria-hidden="true">↓</span></a>
         <div class="project-grid" id="project-grid">
           <article class="project-card featured" data-category="web">
@@ -341,10 +342,11 @@
           <div class="project-share pearson-share" hidden>
             <button type="button" id="copy-pearson-link">Copiar enlace de Pearson</button>
             <p class="project-share-status" id="pearson-share-status" role="status"></p>
-            <label class="project-share-manual" for="pearson-share-url" hidden>
-              Enlace del laboratorio
-              <input type="url" id="pearson-share-url" readonly autocomplete="off" spellcheck="false">
-            </label>
+            <div class="project-share-manual" hidden>
+              <label for="pearson-share-url">Enlace del laboratorio</label>
+              <input type="url" id="pearson-share-url" readonly autocomplete="off" spellcheck="false" aria-describedby="pearson-copy-help">
+              <small class="manual-copy-help" id="pearson-copy-help">Toca el campo para seleccionar todo y elige Copiar. Con teclado, usa Ctrl+C (Cmd+C en Mac).</small>
+            </div>
           </div>
           <div class="pearson-fit-demo">
             <input id="pearson-fit" type="checkbox" autocomplete="off">
@@ -371,8 +373,29 @@
           </div>
           <details><summary>Ver la explicación</summary>
             <p>A se parece más a una recta; B forma una curva. En ambos, <strong>r</strong> describe la relación lineal en los datos observados, pero no muestra la forma de la nube. Estimar la correlación de una población (<strong>ρ</strong>) o hacer una prueba sobre ella requiere una muestra adecuada y supuestos adicionales.</p>
+            <div class="pearson-calculation">
+              <h3>¿Son exactamente iguales?</h3>
+              <p>Calcula r con las sumas de las desviaciones respecto de las medias:</p>
+              <p class="pearson-formula">r = S<sub>xy</sub> / √(S<sub>xx</sub> · S<sub>yy</sub>)</p>
+              <p>S<sub>xy</sub> = Σ(x − x̄)(y − ȳ); S<sub>xx</sub> = Σ(x − x̄)²; S<sub>yy</sub> = Σ(y − ȳ)².</p>
+              <div class="pearson-calculation-grid">
+                <section aria-label="Cálculo del ejemplo A">
+                  <h4>Ejemplo A</h4>
+                  <p>55,01 / √(110 × 41,272691)</p>
+                  <p class="pearson-calculation-result">r ≈ 0,816421</p>
+                </section>
+                <section aria-label="Cálculo del ejemplo B">
+                  <h4>Ejemplo B</h4>
+                  <p>55 / √(110 × 41,276291)</p>
+                  <p class="pearson-calculation-result">r ≈ 0,816237</p>
+                </section>
+              </div>
+              <p>Los resultados no son idénticos, pero ambos redondean a 0,816 con tres decimales. El cálculo utiliza los 11 pares de cada gráfica; se muestran las sumas y los resultados a seis decimales cuando es necesario.</p>
+            </div>
           </details>
           <details class="pearson-data"><summary>Ver los 11 pares de datos</summary>
+            <p class="pearson-table-selected" hidden>Fila seleccionada: <strong id="pearson-table-selected-x">x = 4</strong></p>
+            <button type="button" id="pearson-table-return" hidden>Cambiar valor de x <span aria-hidden="true">↑</span></button>
             <p class="pearson-table-hint">Desplaza la tabla hacia los lados para ver todas las columnas. Con el teclado, usa las flechas ← y → cuando la tabla tenga el foco.</p>
             <div class="pearson-table-scroll" tabindex="0" role="region" aria-label="Tabla de datos de Pearson">
             <table><caption>Pares de Anscombe I y II</caption><thead><tr><th scope="col">X</th><th scope="col">Y (A)</th><th scope="col">Y (B)</th></tr></thead><tbody><tr><th scope="row">4</th><td>4,26</td><td>3,10</td></tr><tr><th scope="row">5</th><td>5,68</td><td>4,74</td></tr><tr><th scope="row">6</th><td>7,24</td><td>6,13</td></tr><tr><th scope="row">7</th><td>4,82</td><td>7,26</td></tr><tr><th scope="row">8</th><td>6,95</td><td>8,14</td></tr><tr><th scope="row">9</th><td>8,81</td><td>8,77</td></tr><tr><th scope="row">10</th><td>8,04</td><td>9,14</td></tr><tr><th scope="row">11</th><td>8,33</td><td>9,26</td></tr><tr><th scope="row">12</th><td>10,84</td><td>9,13</td></tr><tr><th scope="row">13</th><td>7,58</td><td>8,74</td></tr><tr><th scope="row">14</th><td>9,96</td><td>8,10</td></tr></tbody></table>
@@ -489,7 +512,8 @@
             <p class="copy-feedback" role="status"></p>
             <div class="copy-manual" hidden>
               <label for="copy-value">Correo para copiar</label>
-              <input id="copy-value" type="text" readonly>
+              <input id="copy-value" type="text" readonly aria-describedby="contact-copy-help">
+              <small class="manual-copy-help" id="contact-copy-help">Toca el campo para seleccionar todo y elige Copiar. Con teclado, usa Ctrl+C (Cmd+C en Mac).</small>
             </div>
             <a
               class="text-link"
@@ -524,6 +548,8 @@
                   autocomplete="name"
                   placeholder="¿Cómo te llamas?"
                   maxlength="100"
+                  pattern=".*\S.*"
+                  title="Escribe tu nombre, no solo espacios."
                   required /></label
               ><label for="email"
                 >Tu correo<input
@@ -533,9 +559,13 @@
                   autocomplete="email"
                   placeholder="hola@ejemplo.com"
                   maxlength="254"
+                  pattern="[A-Za-z0-9._+%\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+"
+                  title="Usa letras sin tildes, números, puntos, guiones, _, + o % antes de @ y un dominio con punto."
+                  aria-describedby="email-format"
                   required
               /></label>
             </div>
+            <p class="form-help" id="email-format">Usa un correo con dominio completo, como hola@ejemplo.com.</p>
             <label for="mensaje"
               >Tu mensaje<textarea
                 id="mensaje"
