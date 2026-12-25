@@ -99,6 +99,18 @@ const filterCopy = document.querySelector('#copy-project-filter');
 const filterCopyStatus = document.querySelector('#project-share-status');
 const filterUrl = document.querySelector('#project-share-url');
 const filterManual = filterUrl.closest('.project-share-manual');
+// A pending clipboard permission can resolve after the visitor has scrolled away.
+// Keep the manual alternative available without pulling them back to the old section.
+function canFocusCopyFallback(button) {
+  if (document.activeElement !== button && document.activeElement !== document.body) return false;
+  const rect = button.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const bottom = top + (viewport?.height ?? window.innerHeight);
+  const left = viewport?.offsetLeft ?? 0;
+  const right = left + (viewport?.width ?? window.innerWidth);
+  return rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right;
+}
 let selectedFilter;
 let copyRequest = 0;
 filterCopy.addEventListener('click', async () => {
@@ -109,7 +121,7 @@ filterCopy.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(url.href);
     if (request !== copyRequest) return;
-    if (document.activeElement === filterUrl) filterCopy.focus();
+    if (document.activeElement === filterUrl) filterCopy.focus({ preventScroll: true });
     filterManual.hidden = true;
     filterCopyStatus.textContent = 'Enlace copiado.';
   } catch {
@@ -117,7 +129,7 @@ filterCopy.addEventListener('click', async () => {
     filterUrl.value = url.href;
     filterManual.hidden = false;
     filterCopyStatus.textContent = 'Copia el enlace manualmente.';
-    if (document.activeElement === filterCopy || document.activeElement === document.body) {
+    if (canFocusCopyFallback(filterCopy)) {
       filterUrl.focus();
       filterUrl.select();
     }
@@ -277,19 +289,28 @@ dialogLab.addEventListener('click', (event) => {
   dialog.close();
   document.body.classList.remove('dialog-open');
 });
-dialog.addEventListener('click', (event) => {
+function isDialogBackdrop(event) {
   const rect = dialog.getBoundingClientRect();
-  if (
-    event.target === dialog &&
+  return event.target === dialog &&
     (event.clientX < rect.left ||
       event.clientX > rect.right ||
       event.clientY < rect.top ||
-      event.clientY > rect.bottom)
-  )
-    dialog.close();
+      event.clientY > rect.bottom);
+}
+// Only dismiss a press that began and ended on the backdrop.
+let backdropPress = false;
+dialog.addEventListener('pointerdown', (event) => {
+  backdropPress = event.isPrimary && event.button === 0 && isDialogBackdrop(event);
+});
+dialog.addEventListener('pointercancel', () => { backdropPress = false; });
+dialog.addEventListener('click', (event) => {
+  const dismiss = backdropPress && isDialogBackdrop(event);
+  backdropPress = false;
+  if (dismiss) dialog.close();
 });
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
+  backdropPress = false;
   document.body.classList.remove('dialog-open');
   // Native dialog close restores focus. Only fall back if focus was lost.
   if (document.activeElement === document.body || dialog.contains(document.activeElement)) {
@@ -327,7 +348,7 @@ copyButton.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(email);
     if (request !== emailCopyRequest) return;
-    if (copyManual.contains(document.activeElement)) copyButton.focus();
+    if (copyManual.contains(document.activeElement)) copyButton.focus({ preventScroll: true });
     copyManual.hidden = true;
     copyFeedback.textContent = 'Correo copiado.';
   } catch {
@@ -336,7 +357,7 @@ copyButton.addEventListener('click', async () => {
     copyManual.hidden = false;
     copyFeedback.textContent = 'La copia automática no está disponible. Copia el correo manualmente.';
     // Do not interrupt a visitor who moved to another field while the clipboard request was pending.
-    if (document.activeElement === copyButton || document.activeElement === document.body) {
+    if (canFocusCopyFallback(copyButton)) {
       copyValue.focus();
       copyValue.select();
     }
@@ -380,12 +401,12 @@ function resetSubmit() {
   submit.removeAttribute('aria-busy');
   submit.querySelector('span').textContent = 'Enviar mensaje';
 }
-// The name uses a native pattern so validation also follows autofill and works without JS.
+// Refresh the current message before validating ALL fields. This also handles
+// restored/autofilled text that changes without an input event.
 form.addEventListener('submit', (event) => {
   updateMessageCount();
-  if (!messageField.checkValidity()) {
+  if (!form.reportValidity()) {
     event.preventDefault();
-    messageField.reportValidity();
     return;
   }
   if (localPreview) {
@@ -398,6 +419,9 @@ form.addEventListener('submit', (event) => {
   submit.setAttribute('aria-busy', 'true');
   submit.querySelector('span').textContent = 'Enviando…';
 });
+// Defer native validation only once the submit listener is installed, so a
+// stale custom error cannot prevent the listener from refreshing the message.
+form.noValidate = true;
 window.addEventListener('pageshow', resetSubmit);
 document.querySelector('#year').textContent = new Date().getFullYear();
 
@@ -445,6 +469,7 @@ function setupLab() {
   const intro = explanation.textContent;
   const comparisons = document.querySelector('#lab-comparisons');
   const swaps = document.querySelector('#lab-swaps');
+  const swapTarget = document.querySelector('#lab-swap-target');
   const passes = document.querySelector('#lab-passes');
   const passTotal = initial.length - 1;
   const run = document.querySelector('#run');
@@ -460,6 +485,15 @@ function setupLab() {
       bar.classList.toggle('pair', pair !== null && (i === pair || i === pair + 1));
       bar.classList.toggle('sorted', !state.end || i > state.end);
     });
+    // The chart's visual marks also need a readable, non-live description.
+    const fixed = bars.filter(bar => bar.classList.contains('sorted')).map(bar => bar.textContent);
+    const pairDescription = pair === null
+      ? 'Ningún par resaltado.'
+      : 'Comparación en las posiciones ' + (pair + 1) + ' y ' + (pair + 2) + '.';
+    const fixedDescription = fixed.length
+      ? 'Valores en su posición final: ' + fixed.join(', ') + '.'
+      : 'Aún no hay valores marcados en su posición final.';
+    document.querySelector('#lab-chart-state').textContent = pairDescription + ' ' + fixedDescription;
     comparisons.textContent = String(state.comparisons);
     swaps.textContent = String(state.swaps);
     passes.textContent = state.passes + ' de ' + passTotal;
@@ -478,11 +512,22 @@ function setupLab() {
   }
   function restart() {
     const values = (examples.get(picker.value) ?? initial).slice();
+    document.querySelector('#lab-initial-values').textContent = values.join(', ');
+    // Every adjacent swap removes exactly one inversion. Calculate the
+    // target independently of the animation and of the selected mode.
+    let inversions = 0;
+    for (let i = 0; i < values.length; i++) {
+      for (let j = i + 1; j < values.length; j++) {
+        if (values[i] > values[j]) inversions++;
+      }
+    }
+    swapTarget.textContent = ' de ' + inversions;
     state = { values, index: 0, end: values.length - 1, comparisons: 0, swaps: 0,
       passes: 0, swapsAtPassStart: 0, early: mode.value === 'early', stoppedEarly: false };
     pause();
     step.disabled = false;
     compareMode.hidden = true;
+    document.querySelector('#bars').setAttribute('aria-describedby', 'lab-chart-state');
     paint(null, intro);
   }
   function advance(manual = false) {
@@ -504,10 +549,14 @@ function setupLab() {
         : state.early
           ? 'Hizo las ' + passTotal + ' pasadas: ' + state.comparisons + ' comparaciones.'
           : 'Esta versión siempre hace las ' + passTotal + ' pasadas: ' + state.comparisons + ' comparaciones.';
-      const saved = initial.length * passTotal / 2 - state.comparisons;
+      const fullComparisons = initial.length * passTotal / 2;
+      const saved = fullComparisons - state.comparisons;
+      // Relative reduction in comparison count, not a runtime benchmark.
+      const savedPercent = String(Math.round(saved * 10000 / fullComparisons) / 100).replace('.', ',');
       const comparison = !state.early ? '' : saved === 0
-        ? ' No ahorró comparaciones frente al modo Completo en esta lista.'
-        : ' Ahorró ' + saved + (saved === 1 ? ' comparación' : ' comparaciones') + ' frente al modo Completo.';
+        ? ' No ahorró comparaciones frente al modo Completo en esta lista (0 % de ahorro).'
+        : ' Ahorró ' + saved + (saved === 1 ? ' comparación' : ' comparaciones') +
+          ' frente al modo Completo: ' + savedPercent + ' % menos comparaciones (' + saved + ' de ' + fullComparisons + ').';
       const lastComparison = manual ? ' Última comparación: ' + message : '';
       paint(null, '¡Lista ordenada!' + lastComparison + ' ' + reason + ' ' + conclusion, comparison);
       announce('Lista ordenada. ' + state.comparisons + ' comparaciones y ' + state.swaps + ' intercambios.' + lastComparison + ' ' + reason + ' ' + conclusion + comparison);
@@ -586,10 +635,12 @@ function setupLab() {
   restart();
   document.querySelector('.controls').hidden = false;
   document.querySelector('.lab-stats').hidden = false;
+  document.querySelector('.lab-inversion-note').hidden = false;
   document.querySelector('.lab-key').hidden = false;
   document.querySelector('.lab-example').hidden = false;
   document.querySelector('.lab-speed').hidden = false;
   document.querySelector('.lab-mode').hidden = false;
+  document.querySelector('.lab-initial').hidden = false;
 }
 setupLab();
 document.querySelector('#hero-lab-link').hidden = false;
@@ -695,7 +746,7 @@ pearsonCopy.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(address);
     if (request !== pearsonCopyRequest) return;
-    if (document.activeElement === pearsonAddress) pearsonCopy.focus();
+    if (document.activeElement === pearsonAddress) pearsonCopy.focus({ preventScroll: true });
     pearsonManual.hidden = true;
     pearsonFeedback.textContent = 'Enlace copiado.';
   } catch {
@@ -703,7 +754,7 @@ pearsonCopy.addEventListener('click', async () => {
     pearsonAddress.value = address;
     pearsonManual.hidden = false;
     pearsonFeedback.textContent = 'Copia el enlace manualmente.';
-    if (document.activeElement === pearsonCopy || document.activeElement === document.body) {
+    if (canFocusCopyFallback(pearsonCopy)) {
       pearsonAddress.focus();
       pearsonAddress.select();
     }
@@ -733,7 +784,8 @@ if (pearsonSimulator) {
     guide.setAttribute('aria-hidden', 'true');
     guide.setAttribute('vector-effect', 'non-scaling-stroke');
     svg.insertBefore(guide, points[0]);
-    return { points, guide };
+    const description = svg.querySelector("desc");
+    return { points, guide, description, originalDescription: description.textContent };
   });
   const guideKey = document.querySelector('.pearson-guide-key');
   const decimal = cents => (cents / 100).toFixed(2).replace('.', ',');
@@ -764,9 +816,22 @@ if (pearsonSimulator) {
   // When enlarged text makes the plots scrollable, reveal the same chosen
   // observation in both charts. Never move the page vertically or the focus.
   const fitToggle = document.getElementById('pearson-fit');
+  function syncPearsonGraphDescriptions() {
+    const x = Number(choice.value);
+    const active = fitToggle.checked && rows.has(x);
+    plots.forEach(({description, originalDescription}, index) => {
+      const y = rows.get(x)?.[index];
+      const predicted = 300 + 50 * x;
+      description.textContent = active
+        ? 'Punto seleccionado: x = ' + x + ', y = ' + decimal(y) + '. Predicción: ' +
+          decimal(predicted) + '. Residuo: ' + signed(y - predicted) + '.'
+        : originalDescription;
+    });
+  }
   function syncPearsonTableSelection() {
     const x = Number(choice.value);
     const selected = fitToggle.checked && rows.has(x);
+    syncPearsonGraphDescriptions();
     tableSelection.hidden = !selected;
     tableReturn.hidden = !selected;
     tableSelectionX.textContent = 'x = ' + x;
