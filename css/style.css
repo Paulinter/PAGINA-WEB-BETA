@@ -507,6 +507,8 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 
 @media screen {
   main { container: portfolio-content / inline-size; }
+  /* A tall interactive lab should not push the portfolio introduction below the fold. */
+  .hero { align-items: start; }
   .hero-copy .actions > :is(a, button), .controls button { max-width: 100%; overflow-wrap: anywhere; }
   .hero-copy .actions > :is(a, button) { min-width: 0; padding-inline: min(1.15rem,4vw); gap: min(.7rem,2vw); }
   .hero-copy .actions > .text-link { min-height: 44px; }
@@ -728,7 +730,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 }
 @media print { #pearson { display: none !important; } }
 
-.pearson-jump, .pearson-return { display: flex; align-items: center; gap: .35em; width: fit-content; max-width: 100%; min-height: 44px; padding-block: .3rem; color: var(--ice); font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
+.pearson-jump, .pearson-return, #hero-lab-link { display: flex; align-items: center; gap: .35em; width: fit-content; max-width: 100%; min-height: 44px; padding-block: .3rem; color: var(--ice); font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
 .pearson-jump span, .pearson-return span { flex: none; }
 @media print { .pearson-jump, .pearson-return { display: none !important; } }
 
