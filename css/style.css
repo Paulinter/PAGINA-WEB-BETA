@@ -523,6 +523,14 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
     #run { min-width: min(4.2rem,100%); }
     #reset { min-inline-size: 0; padding-inline: min(.65em,3cqi); gap: min(.4em,2cqi); }
     #reset .icon { inline-size: min(1em,8cqi); block-size: min(1em,8cqi); }
+    @container portfolio-lab (max-width: 6rem) {
+      /* Keep full words readable when enlarged text fills a narrow control. */
+      #run, #step { padding-inline: min(.65em, 3cqi); }
+      .controls button { inline-size: 100%; }
+    }
+    @container portfolio-lab (max-width: 5rem) {
+      #reset { flex-direction: column; }
+    }
 
     #bars { gap: min(.35rem,2cqi); }
     #bars li { min-width: 0; font-size: clamp(.48rem,5cqi,.96rem); }
@@ -653,6 +661,16 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 /* Keep the controls in place when the comparison text or run label changes. */
 .controls { margin-top: 1rem; }
 .controls #run { min-inline-size: min(100%, 7.5em); }
+/* Reserve the longest label's space when it needs to wrap, without announcing extra text. */
+.controls #run .run-label { grid-area: 1 / 1; min-width: 0; }
+@container portfolio-lab (max-width: 13rem) {
+  .controls #run::before {
+    content: "Continuar";
+    visibility: hidden;
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+}
 
 .lab-result { display: block; margin-top: .55rem; color: var(--ice); }
 #compare-mode { margin-top: .65rem; min-height: 2.75rem; max-width: 100%; overflow-wrap: anywhere; padding: .55rem .9rem; font-weight: 700; color: var(--ice); background: #15243b; border: 1px solid #6c88aa; border-radius: .7rem; }
@@ -755,8 +773,9 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
   }
 }
 @media screen and (max-width: 700px) {
-  /* Keep the lab wide enough when the visitor enlarges the root text. */
-  .hero.wrap { width: min(calc(100% - min(2rem, 10vw)), 36rem); }
+  /* Keep both labs wide enough when the visitor enlarges the root text. */
+  .hero.wrap, #pearson.wrap { width: min(calc(100% - min(2rem, 10vw)), 36rem); }
+  #pearson.wrap { padding-block: min(2.75rem, max(44px, 12vh)); }
 }
 @media (forced-colors: active) { .lab-scale summary:focus-visible { outline-color: Highlight; } }
 
@@ -947,9 +966,120 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 .pearson-calculation-grid p { padding-bottom: .3rem; margin: 0; font-variant-numeric: tabular-nums; }
 .pearson-calculation-grid .pearson-calculation-result { color: var(--ice); font-size: 1.15rem; font-weight: 700; }
 
-#pearson-table-return {
+:is(#pearson-table-return, #pearson-table-jump) {
   color: var(--ice); background: #15243b; border: 1px solid #7489a7;
   border-radius: .6rem; padding: .45rem min(.75rem,4vw); font: inherit; font-weight: 700;
   min-block-size: 44px; max-inline-size: 100%; overflow-wrap: anywhere; margin-block: 0 .7rem; cursor: pointer;
 }
-#pearson-table-return:hover { border-color: var(--ice); }
+:is(#pearson-table-return, #pearson-table-jump):hover { border-color: var(--ice); }
+#pearson-table-jump { margin-block: .75rem 0; }
+.pearson-example-share { margin-block-start: .55rem; }
+.pearson-example-share .project-share-status:empty { margin: 0; }
+.pearson-example-share .project-share-manual { margin-block: .55rem 0; }
+.pearson-preview-share-note { display: block; margin-block-start: .35rem; color: var(--muted); overflow-wrap: anywhere; }
+@media print { .pearson-example-share { display: none !important; } }
+#pearson-table-jump:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) { #pearson-table-jump:focus-visible { outline-color: Highlight; } }
+
+/* X values also act as explicit links from the data table to the simulator. */
+.pearson-row-picker-hint { color: var(--muted); overflow-wrap: anywhere; }
+.pearson-row-choice {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: .25rem .45rem;
+  border: 1px solid #7489a7;
+  border-radius: .45rem;
+  background: var(--bg);
+  color: var(--ice);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+  cursor: pointer;
+}
+.pearson-row-choice:hover { border-color: var(--ice); }
+.pearson-row-choice:focus-visible { outline: 3px solid var(--ice); outline-offset: -3px; }
+@media (forced-colors: active) { .pearson-row-choice:focus-visible { outline-color: Highlight; } }
+
+
+/* The focus cards lead to the actual projects and lab, not decorative arrows. */
+@media screen {
+  .focus-card { display: flex; flex-direction: column; }
+  .focus-card .focus-foot {
+    margin-top: auto;
+    padding-block: .9rem .25rem;
+    min-height: 44px;
+    max-width: 100%;
+    text-decoration: underline;
+    text-underline-offset: .22em;
+  }
+  .focus-card p { margin-bottom: 1.25rem; }
+  .focus-card .focus-foot:hover { color: var(--ink); }
+}
+@media print {
+  .focus-foot span { display: none; }
+}
+
+/* When JavaScript cannot measure the header, keep anchor destinations unobscured. */
+@media screen {
+  .site-header:not(.nav-ready) { position: static; }
+  html:has(.site-header:not(.nav-ready)) { scroll-padding-top: min(.75rem,4vh); }
+}
+
+/* Keep both example addresses readable when a tablet has a narrow contact card. */
+@media screen and (min-width: 701px) {
+  .contact-form .form-row {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    column-gap: .7rem;
+    row-gap: 0;
+  }
+}
+
+@media screen and (min-width: 701px) and (max-width: 1100px) {
+  .contact-grid:has(.contact-form) { align-items: start; }
+}
+
+/* Keep all three counters together in a compact lab, with aligned values. */
+@media screen {
+  @container portfolio-lab (min-width: 20rem) and (max-width: 28rem) {
+    .lab-stats {
+      grid-template-columns: minmax(6.5rem, 1.12fr) repeat(2, minmax(0, 1fr));
+      gap: .35rem;
+    }
+    .lab-stats > div {
+      flex-direction: column;
+      align-items: center;
+      justify-content: start;
+      text-align: center;
+      padding-inline: .25rem;
+      gap: .2rem;
+    }
+    .lab-stats dd { overflow-wrap: anywhere; }
+  }
+}
+
+/* Keep the three web-project actions together when the card can fit them. */
+@media screen {
+  @container project-card (min-width: 21.5rem) and (max-width: 24.5rem) {
+    .featured .project-actions { gap: .45rem; }
+    .featured .project-actions :is(.project-details, .project-code) {
+      padding-inline: .375rem;
+      column-gap: .25rem;
+    }
+    .featured .project-actions .text-link {
+      display: inline-flex;
+      align-items: center;
+      padding-inline: .08rem;
+      min-height: 44px;
+    }
+  }
+}
+
+/* Keep both completed runs of the same example visible when switching modes. */
+.lab-history { margin-block: .9rem .6rem; padding: min(.75rem,4vw); border: 1px solid #7489a7; border-radius: .7rem; background: #12213a; overflow-wrap: anywhere; }
+.lab-history h3 { font-size: .95rem; margin: 0 0 .25rem; color: var(--ink); }
+.lab-history p { margin: 0; color: var(--muted); font-size: .78rem; }
+.lab-history dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8.5rem),1fr)); gap: .45rem; margin: .65rem 0 0; }
+.lab-history dl > div { padding: min(.5rem,3vw); min-width: 0; border: 1px solid #7489a7; border-radius: .45rem; }
+.lab-history dt { font-size: .8rem; font-weight: 700; color: var(--ink); }
+.lab-history dd { margin: .25rem 0 0; font-size: .8rem; color: var(--muted); }
+.lab-history dd strong { display: block; color: var(--ice); font-size: .95rem; font-variant-numeric: tabular-nums; }

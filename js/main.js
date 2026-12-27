@@ -173,8 +173,7 @@ function renderProjectFilter(value) {
   const shown = count === 1 ? '1 proyecto' : count + ' proyectos';
   projectCount.textContent = value === 'all' ? shown : shown + ' de ' + cards.length;
 }
-filters.forEach((button) => button.addEventListener('click', () => {
-  const value = button.dataset.filter;
+function chooseProjectFilter(value) {
   renderProjectFilter(value);
   if (localPreview) {
     if (location.hash !== '#proyectos' || getProjectFilter() !== value) {
@@ -187,7 +186,19 @@ filters.forEach((button) => button.addEventListener('click', () => {
   if (value === 'all') url.searchParams.delete('filtro');
   else url.searchParams.set('filtro', value);
   if (url.href !== location.href) history.pushState(null, '', url);
-}));
+}
+filters.forEach((button) => button.addEventListener('click', () => chooseProjectFilter(button.dataset.filter)));
+// Follow the matching project category from the focus cards without a page reload.
+document.querySelectorAll('[data-focus-filter]').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    chooseProjectFilter(link.dataset.focusFilter);
+    const destination = document.getElementById('proyectos');
+    destination.focus({ preventScroll: true });
+    destination.scrollIntoView({ block: 'start' });
+  });
+});
 window.addEventListener('popstate', () => renderProjectFilter(getProjectFilter()));
 renderProjectFilter(getProjectFilter());
 document.querySelector('.project-filters').hidden = false;
@@ -473,9 +484,26 @@ function setupLab() {
   const passes = document.querySelector('#lab-passes');
   const passTotal = initial.length - 1;
   const run = document.querySelector('#run');
+  const runLabel = run.querySelector('.run-label');
   const step = document.querySelector('#step');
   const reset = document.querySelector('#reset');
   const compareMode = document.querySelector('#compare-mode');
+  const historyPanel = document.querySelector('.lab-history');
+  const historyResults = new Map();
+  const historyCells = new Map(['full', 'early'].map(key => [key, document.querySelector('#lab-history-' + key)]));
+  function updateHistory() {
+    historyPanel.hidden = historyResults.size === 0;
+    for (const [key, cell] of historyCells) {
+      const result = historyResults.get(key);
+      if (!result) {
+        cell.textContent = 'Por completar';
+        continue;
+      }
+      const count = document.createElement('strong');
+      count.textContent = result.comparisons + ' comparaciones';
+      cell.replaceChildren(count, document.createTextNode(result.swaps + (result.swaps === 1 ? ' intercambio' : ' intercambios') + ' · ' + result.passes + (result.passes === 1 ? ' pasada' : ' pasadas')));
+    }
+  }
   let state;
   let timer = null;
   function paint(pair, message, result = '') {
@@ -508,7 +536,7 @@ function setupLab() {
   function pause() {
     clearInterval(timer);
     timer = null;
-    run.textContent = !state.end ? 'Repetir' : state.comparisons ? 'Continuar' : 'Iniciar';
+    runLabel.textContent = !state.end ? 'Repetir' : state.comparisons ? 'Continuar' : 'Iniciar';
   }
   function restart() {
     const values = (examples.get(picker.value) ?? initial).slice();
@@ -527,6 +555,8 @@ function setupLab() {
     pause();
     step.disabled = false;
     compareMode.hidden = true;
+    historyResults.delete(mode.value);
+    updateHistory();
     document.querySelector('#bars').setAttribute('aria-describedby', 'lab-chart-state');
     paint(null, intro);
   }
@@ -540,6 +570,8 @@ function setupLab() {
       step.disabled = true;
       compareMode.textContent = state.early ? 'Probar modo Completo' : 'Probar modo Optimizado';
       compareMode.hidden = false;
+      historyResults.set(state.early ? 'early' : 'full', { comparisons: state.comparisons, swaps: state.swaps, passes: state.passes });
+      updateHistory();
       const reason = state.swaps === 0
         ? 'No hubo intercambios porque la lista ya estaba ordenada.'
         : state.early ? 'Se hicieron ' + state.swaps + ' intercambios.'
@@ -559,7 +591,9 @@ function setupLab() {
           ' frente al modo Completo: ' + savedPercent + ' % menos comparaciones (' + saved + ' de ' + fullComparisons + ').';
       const lastComparison = manual ? ' Última comparación: ' + message : '';
       paint(null, '¡Lista ordenada!' + lastComparison + ' ' + reason + ' ' + conclusion, comparison);
-      announce('Lista ordenada. ' + state.comparisons + ' comparaciones y ' + state.swaps + ' intercambios.' + lastComparison + ' ' + reason + ' ' + conclusion + comparison);
+      const priorResult = historyResults.get(state.early ? 'full' : 'early');
+      const priorSummary = priorResult ? ' Resultado de la otra ejecución: ' + (state.early ? 'Completo' : 'Optimizado') + ', ' + priorResult.comparisons + ' comparaciones.' : '';
+      announce('Lista ordenada. ' + state.comparisons + ' comparaciones y ' + state.swaps + ' intercambios.' + lastComparison + ' ' + reason + ' ' + conclusion + comparison + priorSummary);
     } else {
       const placed = state.end < previousEnd
         ? ' El ' + state.values[previousEnd] + ' ya está en su posición final.'
@@ -579,7 +613,7 @@ function setupLab() {
     }
     if (!state.end) restart();
     announce('Ordenamiento automático en curso.');
-    run.textContent = 'Pausar';
+    runLabel.textContent = 'Pausar';
     timer = startTimer();
     advance();
   });
@@ -593,6 +627,7 @@ function setupLab() {
     announce('Lista reiniciada. Contadores en cero.');
   });
   picker.addEventListener('change', () => {
+    historyResults.clear();
     restart();
     announce('Lista seleccionada: ' + picker.selectedOptions[0].textContent + '. Contadores en cero.');
   });
@@ -728,38 +763,51 @@ window.addEventListener('resize', () => {
   rememberContactField();
 }, { passive: true });
 
+// Reuse the same clipboard / manual-copy behavior for both Pearson links.
+function bindPearsonCopy(button, feedback, addressField, getAddress) {
+  const manual = addressField.closest('.project-share-manual');
+  let generation = 0;
+  const reset = () => {
+    generation++;
+    if (document.activeElement === addressField) button.focus({ preventScroll: true });
+    manual.hidden = true;
+    addressField.value = '';
+    feedback.textContent = '';
+  };
+  button.addEventListener('click', async () => {
+    const request = ++generation;
+    const address = getAddress();
+    feedback.textContent = '';
+    try {
+      await navigator.clipboard.writeText(address);
+      if (request !== generation) return;
+      if (document.activeElement === addressField) button.focus({ preventScroll: true });
+      manual.hidden = true;
+      feedback.textContent = 'Enlace copiado.';
+    } catch {
+      if (request !== generation) return;
+      addressField.value = address;
+      manual.hidden = false;
+      feedback.textContent = 'Copia el enlace manualmente.';
+      if (canFocusCopyFallback(button)) {
+        addressField.focus();
+        addressField.select();
+      }
+    }
+  });
+  return reset;
+}
 const pearsonCopy = document.querySelector('#copy-pearson-link');
-const pearsonFeedback = document.querySelector('#pearson-share-status');
 const pearsonAddress = document.querySelector('#pearson-share-url');
-const pearsonManual = pearsonAddress.closest('.project-share-manual');
-// These readonly fields contain a complete address to copy, not editable text.
-[filterUrl, copyValue, pearsonAddress].forEach(field => {
+const pearsonExampleAddress = document.querySelector('#pearson-example-url');
+// These readonly fields contain complete addresses to copy, not editable text.
+[filterUrl, copyValue, pearsonAddress, pearsonExampleAddress].forEach(field => {
   field.addEventListener('focus', () => field.select());
   field.addEventListener('click', () => field.select());
 });
-let pearsonCopyRequest = 0;
 pearsonCopy.closest('.pearson-share').hidden = false;
-pearsonCopy.addEventListener('click', async () => {
-  const request = ++pearsonCopyRequest;
-  const address = 'https://pagina-web-beta.onrender.com/#pearson';
-  pearsonFeedback.textContent = '';
-  try {
-    await navigator.clipboard.writeText(address);
-    if (request !== pearsonCopyRequest) return;
-    if (document.activeElement === pearsonAddress) pearsonCopy.focus({ preventScroll: true });
-    pearsonManual.hidden = true;
-    pearsonFeedback.textContent = 'Enlace copiado.';
-  } catch {
-    if (request !== pearsonCopyRequest) return;
-    pearsonAddress.value = address;
-    pearsonManual.hidden = false;
-    pearsonFeedback.textContent = 'Copia el enlace manualmente.';
-    if (canFocusCopyFallback(pearsonCopy)) {
-      pearsonAddress.focus();
-      pearsonAddress.select();
-    }
-  }
-});
+bindPearsonCopy(pearsonCopy, document.querySelector('#pearson-share-status'), pearsonAddress,
+  () => 'https://pagina-web-beta.onrender.com/#pearson');
 
 // The comparison uses the same 11 rows as the table and CSV, not a second dataset.
 const pearsonSimulator = document.querySelector('.pearson-simulator');
@@ -769,10 +817,13 @@ if (pearsonSimulator) {
   const tableSelection = document.querySelector('.pearson-table-selected');
   const tableSelectionX = document.getElementById('pearson-table-selected-x');
   const tableReturn = document.getElementById('pearson-table-return');
-  tableReturn.addEventListener('click', () => {
+  const tableJump = document.getElementById('pearson-table-jump');
+  const tableJumpX = document.getElementById('pearson-table-jump-x');
+  function focusPearsonChoice() {
     choice.focus({ preventScroll: true });
     choice.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-  });
+  }
+  tableReturn.addEventListener('click', focusPearsonChoice);
   const rows = new Map(tableRows.map(row => {
     const [x, a, b] = [...row.cells].map(cell => cell.textContent.trim());
     return [Number(x), [a, b].map(value => Math.round(Number(value.replace(',', '.')) * 100))];
@@ -816,6 +867,33 @@ if (pearsonSimulator) {
   // When enlarged text makes the plots scrollable, reveal the same chosen
   // observation in both charts. Never move the page vertically or the focus.
   const fitToggle = document.getElementById('pearson-fit');
+  const exampleShare = document.querySelector('.pearson-example-share');
+  const exampleShareX = document.getElementById('pearson-share-x');
+  const exampleCopy = document.getElementById('copy-pearson-example');
+  const resetExampleCopy = bindPearsonCopy(exampleCopy, document.getElementById('pearson-example-status'),
+    pearsonExampleAddress, () => {
+      const url = new URL('https://pagina-web-beta.onrender.com/#pearson');
+      url.searchParams.set('pearson-x', choice.value);
+      return url.href;
+    });
+  let sharedSelection = null;
+  function syncPearsonExampleShare() {
+    const selected = fitToggle.checked ? choice.value : null;
+    if (selected !== sharedSelection) {
+      resetExampleCopy();
+      sharedSelection = selected;
+    }
+    exampleShareX.textContent = choice.value;
+    exampleShare.hidden = selected === null;
+  }
+  // A shared example restores exactly one value from the known table.
+  // Ignore duplicates, other anchors and noncanonical / out-of-range values.
+  const linkedX = new URL(location.href).searchParams.getAll('pearson-x');
+  if (location.hash === '#pearson' && linkedX.length === 1 &&
+      [...rows.keys()].some(x => String(x) === linkedX[0])) {
+    choice.value = linkedX[0];
+    fitToggle.checked = true;
+  }
   function syncPearsonGraphDescriptions() {
     const x = Number(choice.value);
     const active = fitToggle.checked && rows.has(x);
@@ -835,6 +913,8 @@ if (pearsonSimulator) {
     tableSelection.hidden = !selected;
     tableReturn.hidden = !selected;
     tableSelectionX.textContent = 'x = ' + x;
+    tableJumpX.textContent = 'x = ' + x;
+    syncPearsonExampleShare();
     tableRows.forEach(row => {
       if (selected && Number(row.cells[0].textContent) === x) row.setAttribute('aria-current', 'true');
       else row.removeAttribute('aria-current');
@@ -862,10 +942,41 @@ if (pearsonSimulator) {
     syncPearsonTableSelection();
     revealPearsonSelection();
   });
+  // Selecting a row is a deliberate navigation to the same simulator.
+  // Preserve the header cell's numeric text (including in the CSV).
+  tableRows.forEach(row => {
+    const headerCell = row.cells[0];
+    const x = headerCell.textContent.trim();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pearson-row-choice';
+    button.textContent = x;
+    button.setAttribute('aria-label', 'Mostrar x = ' + x + ' en las gráficas');
+    button.addEventListener('click', () => {
+      choice.value = x;
+      fitToggle.checked = true;
+      updatePearsonExample();
+      syncPearsonTableSelection();
+      revealPearsonSelection();
+      focusPearsonChoice();
+    });
+    headerCell.replaceChildren(button);
+  });
+  // Return directly to the data corresponding to the visible prediction.
+  tableJump.addEventListener('click', () => {
+    const row = tableRows.find(r => Number(r.cells[0].textContent) === Number(choice.value));
+    const button = row?.querySelector('.pearson-row-choice');
+    if (!button) return;
+    pearsonData.open = true;
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
+  document.querySelector('.pearson-row-picker-hint').hidden = false;
   updatePearsonExample();
   syncPearsonTableSelection();
   pearsonSimulator.hidden = false;
   guideKey.hidden = false;
+  revealPearsonSelection();
   // A narrower layout or enlarged text can hide the selected point without
   // changing its value. Reveal it only when the horizontal geometry changes,
   // not when the visitor pans a chart or the layout merely grows taller.
