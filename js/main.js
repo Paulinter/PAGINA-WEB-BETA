@@ -15,6 +15,27 @@ sizeAnchorOffset();
 window.addEventListener('resize', sizeAnchorOffset, { passive: true });
 if ('ResizeObserver' in window) new ResizeObserver(sizeAnchorOffset).observe(header);
 
+// Pin the introduction only when the lab is alongside it and all links fit
+// beneath the real, pinned header. ResizeObserver also handles larger text.
+const heroIntro = document.querySelector('.hero-copy');
+const heroLab = document.querySelector('.hero > .lab');
+function updateHeroIntro() {
+  const intro = heroIntro.getBoundingClientRect();
+  const lab = heroLab.getBoundingClientRect();
+  const room = window.innerHeight - header.offsetHeight;
+  const gap = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  heroIntro.classList.toggle('hero-copy--pinned',
+    window.innerWidth >= 1100 && window.innerHeight >= 760 &&
+    !document.documentElement.classList.contains('portfolio-unpin') &&
+    lab.left >= intro.right + 8 && intro.height + 3 * gap <= room);
+}
+if ('ResizeObserver' in window) {
+  const heroIntroObserver = new ResizeObserver(updateHeroIntro);
+  [header, heroIntro, heroLab].forEach(el => heroIntroObserver.observe(el));
+  window.addEventListener('resize', updateHeroIntro, { passive: true });
+  updateHeroIntro();
+}
+
 function closeMenu() {
   nav.classList.remove('open');
   toggle.setAttribute('aria-expanded', 'false');
@@ -67,25 +88,57 @@ function updateHeader() {
 }
 window.addEventListener('scroll', updateHeader, { passive: true });
 updateHeader();
-if ('IntersectionObserver' in window) {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        // The statistics lab is reached from Projects and belongs with it in the menu.
-        const current = entry.target.id === 'pearson' ? 'proyectos' : entry.target.id;
-        navLinks.forEach((link) => {
-          const active = link.hash === '#' + current;
-          link.classList.toggle('active', active);
-          if (active) link.setAttribute('aria-current', 'location');
-          else link.removeAttribute('aria-current');
-        });
-      });
-    },
-    { rootMargin: '-15% 0px -65% 0px', threshold: 0 },
-  );
-  document.querySelectorAll('main section[id]').forEach((section) => observer.observe(section));
+// Mark the actual lab or section being read, including the nested sorting lab.
+// Use a reading line below the sticky header to avoid ambiguous overlaps.
+const navSections = navLinks.map(link => {
+  const target = document.getElementById(link.hash.slice(1));
+  return { link, region: target.id === 'lab-title' ? target.closest('.lab') : target };
+});
+let navFrame = 0;
+function markReadingSection() {
+  navFrame = 0;
+  const headerBottom = document.documentElement.classList.contains('portfolio-unpin')
+    ? 0 : Math.max(0, header.getBoundingClientRect().bottom);
+  const readingLine = Math.min(innerHeight - 1,
+    Math.max(innerHeight * .32, headerBottom + Math.min(16, innerHeight * .05),
+      parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 4));
+  const current = scrollY <= 1 ? null : navSections.find(({region}) => {
+    const box = region.getBoundingClientRect();
+    return box.top <= readingLine && box.bottom > readingLine;
+  });
+  navSections.forEach(({ link }) => {
+    const active = link === current?.link;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
 }
+function scheduleReadingSection() {
+  if (!navFrame) navFrame = requestAnimationFrame(markReadingSection);
+}
+for (const event of ['scroll', 'resize', 'hashchange', 'load']) {
+  window.addEventListener(event, scheduleReadingSection, { passive: true });
+}
+if ('ResizeObserver' in window) {
+  const navObserver = new ResizeObserver(scheduleReadingSection);
+  [header, ...navSections.map(({region}) => region)].forEach(el => navObserver.observe(el));
+}
+scheduleReadingSection();
+// The labs expand after enhancement; align a direct initial section link
+// after layout and fonts are ready, without overriding user interaction.
+const initialSectionHash = location.hash;
+let initialNavigationInterrupted = false;
+for (const event of ['pointerdown','keydown','wheel','touchstart']) {
+  window.addEventListener(event, () => { initialNavigationInterrupted = true; }, { passive: true, once: true });
+}
+window.addEventListener('load', () => {
+  document.fonts.ready.then(() => requestAnimationFrame(() => {
+    if (initialNavigationInterrupted || location.hash !== initialSectionHash) return;
+    if (!navSections.some(({link}) => link.hash === initialSectionHash)) return;
+    document.getElementById(initialSectionHash.slice(1)).scrollIntoView({block:'start',behavior:'instant'});
+    scheduleReadingSection();
+  }));
+}, { once: true });
 const cards = [...document.querySelectorAll('.project-card')];
 const filters = [...document.querySelectorAll('.filter')];
 // Keep the selected project category in shared links and browser history.
@@ -148,7 +201,10 @@ filters.forEach((button) => {
 });
 function getProjectFilter() {
   const value = localPreview ? history.state?.previewFilter : new URL(location.href).searchParams.get('filtro');
-  return validFilters.has(value) ? value : 'all';
+  const target = cards.find(card => '#' + card.id === location.hash);
+  const filter = validFilters.has(value) ? value : 'all';
+  // A direct link must not land on a hidden card even with a mismatched query.
+  return target && filter !== 'all' && target.dataset.category !== filter ? 'all' : filter;
 }
 function renderProjectFilter(value) {
   if (selectedFilter !== value) {
@@ -258,7 +314,54 @@ const projects = {
 };
 const dialog = document.querySelector('.project-dialog');
 const dialogLab = dialog.querySelector('#dialog-lab');
+const dialogVisit = dialog.querySelector('.dialog-visit');
+const dialogSite = dialog.querySelector('#dialog-site');
+const dialogPortfolioSort = dialog.querySelector('#dialog-portfolio-sort');
+const dialogPortfolioPearson = dialog.querySelector('#dialog-portfolio-pearson');
 let dialogTrigger;
+
+const dialogShare = dialog.querySelector('.dialog-share');
+const dialogShareButton = dialog.querySelector('#copy-project-card');
+const dialogShareStatus = dialog.querySelector('#dialog-share-status');
+const dialogShareManual = dialog.querySelector('.dialog-share-manual');
+const dialogShareUrl = dialog.querySelector('#dialog-share-url');
+let dialogShareGeneration = 0;
+function resetDialogShare() {
+  dialogShareGeneration++;
+  dialogShareStatus.textContent = '';
+  dialogShareManual.hidden = true;
+  dialogShareUrl.value = '';
+}
+dialogShareUrl.addEventListener('focus', () => dialogShareUrl.select());
+dialogShareUrl.addEventListener('click', () => dialogShareUrl.select());
+dialogShareButton.addEventListener('click', async () => {
+  const card = dialogTrigger?.closest('.project-card');
+  if (!dialog.open || !card?.id) return;
+  const request = ++dialogShareGeneration;
+  const address = 'https://pagina-web-beta.onrender.com/#' + card.id;
+  function manual(message) {
+    if (request !== dialogShareGeneration || !dialog.open) return;
+    dialogShareUrl.value = address;
+    dialogShareManual.hidden = false;
+    dialogShareStatus.textContent = message;
+    if (canFocusCopyFallback(dialogShareButton)) { dialogShareUrl.focus(); dialogShareUrl.select(); }
+  }
+  dialogShareStatus.textContent = '';
+  if (localPreview) {
+    manual('Vista local: este enlace llevará al proyecto cuando se publique la mejora. Cópialo manualmente.');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(address);
+    if (request !== dialogShareGeneration || !dialog.open) return;
+    if (document.activeElement === dialogShareUrl) dialogShareButton.focus({ preventScroll: true });
+    dialogShareManual.hidden = true;
+    dialogShareStatus.textContent = 'Enlace al proyecto copiado.';
+  } catch {
+    manual('No se pudo copiar automáticamente. Copia el enlace manualmente.');
+  }
+});
+
 let dialogOpenHash = '';
 function showProject(key, trigger) {
   const project = projects[key];
@@ -280,7 +383,13 @@ function showProject(key, trigger) {
   if (project.repository) repoLink.href = project.repository;
   else repoLink.removeAttribute('href');
   dialogLab.hidden = key !== 'algorithms';
+  dialogVisit.hidden = !['creator', 'portfolio'].includes(key);
+  dialogSite.hidden = key !== 'creator';
+  dialogPortfolioSort.hidden = key !== 'portfolio';
+  dialogPortfolioPearson.hidden = key !== 'portfolio';
   dialogTrigger = trigger;
+  resetDialogShare();
+  dialogShare.hidden = false;
   dialogOpenHash = location.hash;
   dialog.showModal();
   dialog.dispatchEvent(new Event('project-opened'));
@@ -295,11 +404,13 @@ if (typeof dialog.showModal === 'function') {
   });
 }
 document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
-dialogLab.addEventListener('click', (event) => {
-  if (event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) return;
-  dialog.close();
-  document.body.classList.remove('dialog-open');
-});
+for (const link of [dialogLab, dialogPortfolioSort, dialogPortfolioPearson]) {
+  link.addEventListener('click', (event) => {
+    if (event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) return;
+    dialog.close();
+    document.body.classList.remove('dialog-open');
+  });
+}
 function isDialogBackdrop(event) {
   const rect = dialog.getBoundingClientRect();
   return event.target === dialog &&
@@ -321,6 +432,7 @@ dialog.addEventListener('click', (event) => {
 });
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
+  resetDialogShare();
   backdropPress = false;
   document.body.classList.remove('dialog-open');
   // Native dialog close restores focus. Only fall back if focus was lost.
@@ -337,7 +449,7 @@ window.addEventListener('popstate', () => {
   dialog.close();
   if (sectionChanged) {
     const destination = document.getElementById((location.hash || '#inicio').slice(1));
-    if (destination?.matches('main section[id][tabindex="-1"], #lab-title')) {
+    if (destination?.matches('main section[id][tabindex="-1"], #lab-title, .project-card[tabindex="-1"]')) {
       destination.focus({ preventScroll: true });
       return;
     }
@@ -407,6 +519,54 @@ function updateMessageCount() {
 messageField.addEventListener('input', updateMessageCount);
 window.addEventListener('pageshow', updateMessageCount);
 updateMessageCount();
+
+// Keep explanations in Spanish and attached to each field after a submit attempt.
+const validatedFields = ['nombre', 'email', 'mensaje'].map(id => form.elements[id]);
+const fieldDescriptions = new Map(validatedFields.map(field => [field, field.getAttribute('aria-describedby') || '']));
+let contactValidationAttempted = false;
+function contactError(field) {
+  const v = field.validity;
+  if (v.valid) return '';
+  const id = field.id;
+  if (v.valueMissing) return {nombre: 'Escribe tu nombre.', email: 'Escribe tu correo.', mensaje: 'Escribe tu mensaje.'}[id];
+  if (id === 'nombre') return 'Escribe un nombre que no sea solo espacios (máximo 100 caracteres).';
+  if (id === 'email') return 'Escribe un correo válido, como hola@ejemplo.com.';
+  if (v.customError) return field.validationMessage;
+  return 'Revisa el mensaje. Máximo 4000 caracteres contando los saltos de línea.';
+}
+function updateContactError(field) {
+  const error = document.getElementById(field.id + '-error');
+  const message = contactError(field);
+  error.textContent = message;
+  error.hidden = !message;
+  const original = fieldDescriptions.get(field);
+  if (message) {
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', [original, error.id].filter(Boolean).join(' '));
+  } else {
+    field.removeAttribute('aria-invalid');
+    if (original) field.setAttribute('aria-describedby', original);
+    else field.removeAttribute('aria-describedby');
+  }
+}
+function updateContactErrors() {
+  validatedFields.forEach(updateContactError);
+}
+validatedFields.forEach(field => {
+  field.addEventListener('input', () => {
+    if (contactValidationAttempted) updateContactError(field);
+  });
+  field.addEventListener('change', () => {
+    if (contactValidationAttempted) {
+      if (field === messageField) updateMessageCount();
+      updateContactError(field);
+    }
+  });
+});
+window.addEventListener('pageshow', () => {
+  if (contactValidationAttempted) updateContactErrors();
+});
+
 function resetSubmit() {
   submit.disabled = false;
   submit.removeAttribute('aria-busy');
@@ -416,6 +576,8 @@ function resetSubmit() {
 // restored/autofilled text that changes without an input event.
 form.addEventListener('submit', (event) => {
   updateMessageCount();
+  contactValidationAttempted = true;
+  updateContactErrors();
   if (!form.reportValidity()) {
     event.preventDefault();
     return;
@@ -461,15 +623,38 @@ function bubbleStep(state) {
   }
   return left > right
     ? left + ' es mayor que ' + right + '. Se intercambian.'
-    : left + ' y ' + right + ' ya están en orden.';
+    : left === right
+      ? left + ' y ' + right + ' son iguales. No se intercambian.'
+      : left + ' y ' + right + ' ya están en orden.';
 }
 
 function setupLab() {
   const bars = [...document.querySelectorAll('#bars li')];
   const initial = bars.map(bar => Number(bar.dataset.value));
   const ascending = initial.slice().sort((a, b) => a - b);
-  const examples = new Map([['mixed', initial], ['sorted', ascending], ['reverse', ascending.slice().reverse()]]);
+  const examples = new Map([['mixed', initial], ['sorted', ascending], ['reverse', ascending.slice().reverse()], ['duplicates', [4, 4, 2, 7, 7, 2, 9, 4]]]);
   const picker = document.querySelector('#lab-example');
+  const customForm = document.querySelector('.lab-custom');
+  const customToggle = document.querySelector('#lab-custom-toggle');
+  const customValues = document.querySelector('#lab-custom-values');
+  const customFeedback = document.querySelector('#lab-custom-feedback');
+  examples.set('custom', initial.slice());
+  function setCustomEditor(open) {
+    customForm.hidden = !open;
+    customToggle.setAttribute('aria-expanded', String(open));
+    customToggle.textContent = open ? 'Ocultar editor' : 'Editar lista';
+  }
+  customToggle.addEventListener('click', () => {
+    if (picker.value === 'custom') setCustomEditor(customForm.hidden);
+  });
+  function syncCustomEditor() {
+    const selected = picker.value === 'custom';
+    customToggle.hidden = !selected;
+    setCustomEditor(selected);
+    customValues.value = examples.get('custom').join(', ');
+    customValues.removeAttribute('aria-invalid');
+    customFeedback.textContent = '';
+  }
   const speed = document.querySelector('#lab-speed');
   const mode = document.querySelector('#lab-mode');
   const intervals = new Map([['slow', 1500], ['normal', 900], ['fast', 450]]);
@@ -483,16 +668,105 @@ function setupLab() {
   const swapTarget = document.querySelector('#lab-swap-target');
   const passes = document.querySelector('#lab-passes');
   const passTotal = initial.length - 1;
+  const inversionPanel = document.querySelector('.lab-inversion-pairs');
+  const inversionSummary = inversionPanel.querySelector('summary');
+  const inversionCount = inversionPanel.querySelector('.lab-inversion-count');
+  const inversionList = inversionPanel.querySelector('.lab-inversion-list');
+  function showInversions(values) {
+    const pairs = [];
+    for (let i = 0; i < values.length; i++) {
+      for (let j = i + 1; j < values.length; j++) {
+        if (values[i] > values[j]) pairs.push([i, j]);
+      }
+    }
+    inversionSummary.textContent = 'Ver pares invertidos (' + pairs.length + ')';
+    inversionCount.textContent = pairs.length === 0
+      ? 'No hay pares invertidos. No se necesitan intercambios.'
+      : pairs.length + (pairs.length === 1 ? ' par invertido: 1 intercambio necesario.' : ' pares invertidos: ' + pairs.length + ' intercambios necesarios.');
+    inversionList.replaceChildren(...pairs.map(([i, j]) => {
+      const row = document.createElement('li');
+      const valuesLabel = document.createElement('strong');
+      valuesLabel.textContent = values[i] + ' > ' + values[j];
+      row.append(valuesLabel, document.createTextNode(' · posiciones ' + (i + 1) + ' y ' + (j + 1)));
+      return row;
+    }));
+    inversionList.hidden = pairs.length === 0;
+    return pairs.length;
+  }
+
+  const passDetail = document.querySelector('.lab-pass-detail');
+  const passProgress = document.querySelector('#lab-pass-progress');
+  const passLog = document.querySelector('#lab-pass-log');
+  const finishPass = document.querySelector('#lab-finish-pass');
+  const swapLabel = count => count + (count === 1 ? ' intercambio' : ' intercambios');
+  function recordPass(comparisonCount, swapCount) {
+    const row = document.createElement('li');
+    const count = document.createElement('strong');
+    count.textContent = comparisonCount + (comparisonCount === 1 ? ' comparación' : ' comparaciones');
+    row.append(count, document.createTextNode(' · ' + swapLabel(swapCount)));
+    passLog.append(row);
+  }
+  function updatePassProgress() {
+    passProgress.textContent = state.end
+      ? 'Pasada ' + (state.passes + 1) + ' en curso: ' + state.index + ' de ' + state.end +
+        ' comparaciones · ' + swapLabel(state.swaps - state.swapsAtPassStart) + '.'
+      : (state.stoppedEarly ? 'Finalizó antes de tiempo: última pasada sin intercambios.' : 'Se completaron las ' + passTotal + ' pasadas.');
+  }
   const run = document.querySelector('#run');
   const runLabel = run.querySelector('.run-label');
   const step = document.querySelector('#step');
   const reset = document.querySelector('#reset');
+  // Keep the current list, comparison counts, mode and open panels unchanged.
+  for (const button of run.closest('.lab').querySelectorAll('.lab-return')) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      run.focus({ preventScroll: true });
+      run.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    });
+  }
   const compareMode = document.querySelector('#compare-mode');
   const historyPanel = document.querySelector('.lab-history');
   const historyResults = new Map();
   const historyCells = new Map(['full', 'early'].map(key => [key, document.querySelector('#lab-history-' + key)]));
+  const historySummary = document.querySelector('#lab-history-summary');
+  const historyDownload = document.querySelector('#lab-history-download');
+  const historyDownloadNote = document.querySelector('#lab-history-download-note');
+  const canDownloadHistory = typeof URL.createObjectURL === 'function';
+  historyDownload.addEventListener('click', () => {
+    const complete = historyResults.get('full');
+    const optimized = historyResults.get('early');
+    if (!canDownloadHistory || !complete || !optimized) return;
+    const rows = [['Modo', 'Lista inicial', 'Lista ordenada', 'Comparaciones', 'Intercambios', 'Pasadas'],
+      ...[['Completo', complete], ['Optimizado', optimized]].map(([label, result]) =>
+        [label, result.initial.join(', '), result.sorted.join(', '), result.comparisons, result.swaps, result.passes])];
+    // Static labels and validated integer lists only; no user-provided text or network.
+    const blob = new Blob(['\ufeff', rows.map(row => row.join(';')).join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'ordenamiento-burbuja-resultados.csv';
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
   function updateHistory() {
     historyPanel.hidden = historyResults.size === 0;
+    const complete = historyResults.get('full');
+    const optimized = historyResults.get('early');
+    const hasBoth = Boolean(complete && optimized);
+    historySummary.hidden = !hasBoth;
+    historyDownload.hidden = historyDownloadNote.hidden = !(hasBoth && canDownloadHistory);
+    if (hasBoth) {
+      const savings = complete.comparisons - optimized.comparisons;
+      const percent = String(Math.round(savings * 10000 / complete.comparisons) / 100).replace('.', ',');
+      historySummary.textContent = savings === 0
+        ? 'Ambos modos hicieron el mismo número de comparaciones (0 % de ahorro).'
+        : 'Optimizado: ' + savings + (savings === 1 ? ' comparación menos' : ' comparaciones menos') + ' (' + percent + ' % de ahorro).';
+    } else {
+      historySummary.textContent = '';
+    }
     for (const [key, cell] of historyCells) {
       const result = historyResults.get(key);
       if (!result) {
@@ -502,6 +776,26 @@ function setupLab() {
       const count = document.createElement('strong');
       count.textContent = result.comparisons + ' comparaciones';
       cell.replaceChildren(count, document.createTextNode(result.swaps + (result.swaps === 1 ? ' intercambio' : ' intercambios') + ' · ' + result.passes + (result.passes === 1 ? ' pasada' : ' pasadas')));
+      // Both bars have an identical comparison-count scale. Text carries the
+      // values for assistive technology; the proportional drawing is decorative.
+      if (hasBoth) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const meter = document.createElementNS(ns, 'svg');
+        meter.setAttribute('class', 'lab-history-bar');
+        meter.setAttribute('aria-hidden', 'true');
+        meter.setAttribute('viewBox', '0 0 ' + complete.comparisons + ' 1');
+        meter.setAttribute('preserveAspectRatio', 'none');
+        const track = document.createElementNS(ns, 'rect');
+        track.setAttribute('width', complete.comparisons);
+        track.setAttribute('height', '1');
+        track.setAttribute('class', 'lab-history-track');
+        const fill = document.createElementNS(ns, 'rect');
+        fill.setAttribute('width', result.comparisons);
+        fill.setAttribute('height', '1');
+        fill.setAttribute('class', 'lab-history-fill');
+        meter.append(track, fill);
+        cell.append(meter);
+      }
     }
   }
   let state;
@@ -525,6 +819,11 @@ function setupLab() {
     comparisons.textContent = String(state.comparisons);
     swaps.textContent = String(state.swaps);
     passes.textContent = state.passes + ' de ' + passTotal;
+    updatePassProgress();
+    if (!state.end && document.activeElement === finishPass) {
+      passDetail.querySelector('summary').focus({ preventScroll: true });
+    }
+    finishPass.disabled = !state.end;
     explanation.textContent = message;
     if (result) {
       const summary = document.createElement('strong');
@@ -543,13 +842,7 @@ function setupLab() {
     document.querySelector('#lab-initial-values').textContent = values.join(', ');
     // Every adjacent swap removes exactly one inversion. Calculate the
     // target independently of the animation and of the selected mode.
-    let inversions = 0;
-    for (let i = 0; i < values.length; i++) {
-      for (let j = i + 1; j < values.length; j++) {
-        if (values[i] > values[j]) inversions++;
-      }
-    }
-    swapTarget.textContent = ' de ' + inversions;
+    swapTarget.textContent = ' de ' + showInversions(values);
     state = { values, index: 0, end: values.length - 1, comparisons: 0, swaps: 0,
       passes: 0, swapsAtPassStart: 0, early: mode.value === 'early', stoppedEarly: false };
     pause();
@@ -557,20 +850,24 @@ function setupLab() {
     compareMode.hidden = true;
     historyResults.delete(mode.value);
     updateHistory();
+    passLog.replaceChildren();
     document.querySelector('#bars').setAttribute('aria-describedby', 'lab-chart-state');
     paint(null, intro);
   }
   function advance(manual = false) {
     const pair = state.index;
     const previousEnd = state.end;
+    const previousPassCount = state.passes;
+    const previousSwapsAtPassStart = state.swapsAtPassStart;
     const message = bubbleStep(state);
+    if (state.passes > previousPassCount) recordPass(previousEnd, state.swaps - previousSwapsAtPassStart);
     if (!state.end) {
       pause();
       if (document.activeElement === step) run.focus();
       step.disabled = true;
       compareMode.textContent = state.early ? 'Probar modo Completo' : 'Probar modo Optimizado';
       compareMode.hidden = false;
-      historyResults.set(state.early ? 'early' : 'full', { comparisons: state.comparisons, swaps: state.swaps, passes: state.passes });
+      historyResults.set(state.early ? 'early' : 'full', { comparisons: state.comparisons, swaps: state.swaps, passes: state.passes, initial: (examples.get(picker.value) ?? initial).slice(), sorted: state.values.slice() });
       updateHistory();
       const reason = state.swaps === 0
         ? 'No hubo intercambios porque la lista ya estaba ordenada.'
@@ -627,9 +924,43 @@ function setupLab() {
     announce('Lista reiniciada. Contadores en cero.');
   });
   picker.addEventListener('change', () => {
+    syncCustomEditor();
     historyResults.clear();
     restart();
     announce('Lista seleccionada: ' + picker.selectedOptions[0].textContent + '. Contadores en cero.');
+  });
+  customValues.addEventListener('input', () => {
+    customValues.removeAttribute('aria-invalid');
+    customFeedback.textContent = '';
+  });
+  function applyCustomList() {
+    // A local teaching demo: nothing leaves this page. Do not accept
+    // decimals, multi-digit values, HTML, or arbitrary list sizes.
+    if (picker.value !== 'custom') return;
+    const raw = customValues.value.trim();
+    if (raw.length > 48 || !/^[1-9](?:(?:\s*,\s*|\s+)[1-9]){7}$/.test(raw)) {
+      customValues.setAttribute('aria-invalid', 'true');
+      customFeedback.textContent = 'Escribe exactamente 8 números del 1 al 9, separados por comas o espacios.';
+      customValues.focus();
+      return;
+    }
+    const values = raw.split(/[\s,]+/).map(Number);
+    examples.set('custom', values);
+    customValues.value = values.join(', ');
+    customValues.removeAttribute('aria-invalid');
+    historyResults.clear();
+    restart();
+    customFeedback.textContent = 'Lista aplicada. Contadores en cero.';
+    setCustomEditor(false);
+    run.focus({ preventScroll: true });
+    run.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    announce('Lista personalizada aplicada: ' + values.join(', ') + '. Contadores en cero.');
+  }
+  customForm.querySelector('button').addEventListener('click', applyCustomList);
+  customValues.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    applyCustomList();
   });
   mode.addEventListener('change', () => {
     restart();
@@ -645,6 +976,22 @@ function setupLab() {
   step.addEventListener('click', () => {
     advance(true);
     pause();
+  });
+  // Execute exactly the remaining comparisons of this pass, through the
+  // same step routine so the chart, counters and result history stay correct.
+  finishPass.addEventListener('click', () => {
+    if (!state.end) return;
+    const passNumber = state.passes + 1;
+    const passComparisons = state.end;
+    const startSwaps = state.swapsAtPassStart;
+    pause();
+    while (state.end && state.passes < passNumber) advance();
+    pause();
+    const note = 'Pasada ' + passNumber + ' completada: ' + passComparisons +
+      (passComparisons === 1 ? ' comparación' : ' comparaciones') + ' y ' +
+      swapLabel(state.swaps - startSwaps) + '.';
+    if (state.end) announce(note + ' Ejecución en pausa.');
+    else announce(note + ' ' + announcement.textContent);
   });
   function pauseWithReason(reason) {
     if (timer === null) return;
@@ -667,10 +1014,13 @@ function setupLab() {
       if (!entry.isIntersecting) pauseWithReason('En pausa porque saliste de la vista del laboratorio.');
     }).observe(run.closest('.lab'));
   }
+  syncCustomEditor();
   restart();
   document.querySelector('.controls').hidden = false;
   document.querySelector('.lab-stats').hidden = false;
   document.querySelector('.lab-inversion-note').hidden = false;
+  inversionPanel.hidden = false;
+  passDetail.hidden = false;
   document.querySelector('.lab-key').hidden = false;
   document.querySelector('.lab-example').hidden = false;
   document.querySelector('.lab-speed').hidden = false;
@@ -678,6 +1028,41 @@ function setupLab() {
   document.querySelector('.lab-initial').hidden = false;
 }
 setupLab();
+
+// Calculate the theoretical costs without allocating or sorting n items.
+const scalePanel = document.querySelector('.lab-scale');
+const scaleEditor = scalePanel.querySelector('.lab-scale-calculator');
+const scaleInput = document.getElementById('lab-scale-size');
+const scaleFeedback = document.getElementById('lab-scale-feedback');
+const scaleValues = [...scalePanel.querySelectorAll('dd strong')];
+const scaleFormula = scalePanel.querySelector('.lab-scale-formula');
+const scaleSummary = scalePanel.querySelector('summary');
+const groupDigits = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+function calculateScale() {
+  const value = scaleInput.value.trim();
+  const n = Number(value);
+  if (!/^\d{1,7}$/.test(value) || !Number.isSafeInteger(n) || n < 2 || n > 1000000) {
+    scaleInput.setAttribute('aria-invalid', 'true');
+    scaleFeedback.textContent = 'Escribe un entero de 2 a 1 000 000. Se conserva el cálculo anterior.';
+    scaleInput.focus();
+    return;
+  }
+  scaleInput.removeAttribute('aria-invalid');
+  const full = n * (n - 1) / 2;
+  const early = n - 1;
+  scaleValues[0].textContent = groupDigits(full);
+  scaleValues[1].textContent = groupDigits(early);
+  scalePanel.toggleAttribute('data-custom-size', n !== 10000);
+  scaleSummary.textContent = '¿Y con ' + groupDigits(n) + ' datos?';
+  scaleFormula.textContent = 'Con n = ' + groupDigits(n) + ': Completo = n × (n − 1) / 2. Optimizado: n − 1, porque la lista ya está ordenada. Son cantidades calculadas, no una prueba de velocidad.';
+  scaleFeedback.textContent = 'Con ' + groupDigits(n) + ' datos ordenados, Optimizado evita ' +
+    groupDigits(full - early) + ' comparaciones. Ambos hacen cero intercambios.';
+}
+document.getElementById('lab-scale-calculate').addEventListener('click', calculateScale);
+scaleInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); calculateScale(); }
+});
+scaleEditor.hidden = false;
 document.querySelector('#hero-lab-link').hidden = false;
 
 const printProjectTools = document.querySelector('.project-print');
@@ -813,6 +1198,23 @@ bindPearsonCopy(pearsonCopy, document.querySelector('#pearson-share-status'), pe
 const pearsonSimulator = document.querySelector('.pearson-simulator');
 if (pearsonSimulator) {
   const choice = pearsonSimulator.querySelector('#pearson-x');
+  const pointSteps = pearsonSimulator.querySelector('.pearson-point-steps');
+  const previousPoint = document.getElementById('pearson-prev');
+  const nextPoint = document.getElementById('pearson-next');
+  function syncPointSteps() {
+    previousPoint.setAttribute('aria-disabled', String(choice.selectedIndex <= 0));
+    nextPoint.setAttribute('aria-disabled', String(choice.selectedIndex >= choice.options.length - 1));
+  }
+  function stepPoint(direction) {
+    const index = choice.selectedIndex + direction;
+    if (index < 0 || index >= choice.options.length) return;
+    choice.selectedIndex = index;
+    choice.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  previousPoint.addEventListener('click', () => stepPoint(-1));
+  nextPoint.addEventListener('click', () => stepPoint(1));
+  pointSteps.hidden = false;
+
   const tableRows = [...document.querySelectorAll('.pearson-data tbody tr')];
   const tableSelection = document.querySelector('.pearson-table-selected');
   const tableSelectionX = document.getElementById('pearson-table-selected-x');
@@ -824,10 +1226,77 @@ if (pearsonSimulator) {
     choice.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
   }
   tableReturn.addEventListener('click', focusPearsonChoice);
+  // Return from the extended explanations without changing either experiment.
+  for (const button of document.querySelectorAll('.pearson-controls-return')) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const target = fitToggle.checked ? choice : fitToggle;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    });
+  }
   const rows = new Map(tableRows.map(row => {
     const [x, a, b] = [...row.cells].map(cell => cell.textContent.trim());
     return [Number(x), [a, b].map(value => Math.round(Number(value.replace(',', '.')) * 100))];
   }));
+
+  // Recalculate r from the same rows; only the captions' rounding changes.
+  const precisionControl = document.getElementById('pearson-precision');
+  const precisionPanel = precisionControl.closest('.pearson-precision');
+  const precisionFeedback = precisionPanel.querySelector('.precision-feedback');
+  const chartPanel = document.querySelector('.pearson-charts');
+  const chartValues = [...chartPanel.querySelectorAll('.pearson-value')];
+  const pairs = [...rows.entries()];
+  function calculateCorrelations(data) {
+    const meanX = data.reduce((sum, [x]) => sum + x, 0) / data.length;
+    return [0, 1].map(i => {
+      const meanY = data.reduce((sum, [, y]) => sum + y[i], 0) / data.length;
+      let sxx = 0, syy = 0, sxy = 0;
+      for (const [x, y] of data) {
+        const dx = x - meanX, dy = y[i] - meanY;
+        sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+      }
+      return sxy / Math.sqrt(sxx * syy);
+    });
+  }
+  const correlations = calculateCorrelations(pairs);
+  const sensitivity = document.querySelector('.pearson-sensitivity');
+  const sensitivityChoice = sensitivity.querySelector('#sensitivity-x');
+  const sensitivityCards = [...sensitivity.querySelectorAll('.sensitivity-card')];
+  const formatSensitivity = value => value.toFixed(6).replace('.', ',');
+  function updateSensitivity() {
+    const x = Number(sensitivityChoice.value);
+    if (!rows.has(x)) return;
+    const subset = pairs.filter(([value]) => value !== x);
+    const omitted = calculateCorrelations(subset);
+    const changes = omitted.map((value, i) => value - correlations[i]);
+    sensitivity.querySelector('#sensitivity-selected').textContent = String(x);
+    sensitivityCards.forEach((card, i) => {
+      card.querySelector('.sensitivity-original').textContent = formatSensitivity(correlations[i]);
+      card.querySelector('.sensitivity-omitted').textContent = formatSensitivity(omitted[i]);
+      card.querySelector('.sensitivity-delta').textContent =
+        (changes[i] < 0 ? '−' : '+') + formatSensitivity(Math.abs(changes[i]));
+    });
+    const direction = d => d > 0 ? 'aumenta' : d < 0 ? 'disminuye' : 'no cambia';
+    sensitivity.querySelector('.sensitivity-message').textContent =
+      'Sin x = ' + x + ', r ' + direction(changes[0]) + ' en A y ' + direction(changes[1]) + ' en B.';
+  }
+  sensitivityChoice.addEventListener('change', updateSensitivity);
+  updateSensitivity();
+  sensitivity.querySelector('.sensitivity-controls').hidden = false;
+  function updatePearsonPrecision() {
+    const places = Number(precisionControl.value);
+    if (!Number.isInteger(places) || places < 2 || places > 6) return;
+    const values = correlations.map(r => r.toFixed(places).replace('.', ','));
+    chartPanel.dataset.precision = String(places);
+    chartValues.forEach((label, index) => { label.textContent = values[index]; });
+    precisionFeedback.textContent = values[0] === values[1]
+      ? 'Ambos valores coinciden al redondear.'
+      : 'Con ' + places + ' decimales ya se distinguen: A = ' + values[0] + '; B = ' + values[1] + '.';
+  }
+  precisionControl.addEventListener('change', updatePearsonPrecision);
+  updatePearsonPrecision();
+  precisionPanel.hidden = false;
   const plots = [...document.querySelectorAll('.pearson-charts svg')].map(svg => {
     const points = [...svg.querySelectorAll('circle')];
     const guide = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -837,6 +1306,15 @@ if (pearsonSimulator) {
     svg.insertBefore(guide, points[0]);
     const description = svg.querySelector("desc");
     return { points, guide, description, originalDescription: description.textContent };
+  });
+  const residualDetails = document.querySelector('.pearson-residual-details');
+  const residualSelection = residualDetails.querySelector('.residual-selection');
+  const residualSummary = document.getElementById('residual-selected-summary');
+  const residualChange = document.getElementById('residual-change-x');
+  residualChange.addEventListener('click', focusPearsonChoice);
+  const residualPlots = [...residualDetails.querySelectorAll('svg')].map(svg => {
+    const description = svg.querySelector('desc');
+    return { points: [...svg.querySelectorAll('circle')], description, originalDescription: description.textContent };
   });
   const guideKey = document.querySelector('.pearson-guide-key');
   const decimal = cents => (cents / 100).toFixed(2).replace('.', ',');
@@ -851,6 +1329,14 @@ if (pearsonSimulator) {
     document.getElementById('pearson-observed-b').textContent = decimal(b);
     document.getElementById('pearson-residual-value-a').textContent = signed(a - predicted);
     document.getElementById('pearson-residual-value-b').textContent = signed(b - predicted);
+    // Judge closeness at this x by absolute residual, not its sign.
+    const distanceA = Math.abs(a - predicted);
+    const distanceB = Math.abs(b - predicted);
+    const closer = distanceA < distanceB ? 'A' : 'B';
+    const insight = distanceA === distanceB
+      ? 'En x = ' + x + ', A y B están a la misma distancia vertical de la recta aproximada (' + decimal(distanceA) + ').'
+      : 'En x = ' + x + ', ' + closer + ' está más cerca de la recta aproximada (distancia vertical: ' + decimal(Math.min(distanceA, distanceB)) + ' frente a ' + decimal(Math.max(distanceA, distanceB)) + ').';
+    document.getElementById('pearson-residual-insight').textContent = insight;
     document.getElementById('pearson-selected-x').textContent = 'x = ' + x;
     // The chart already uses x=4..14, y=2..12, from (38,158) at (4,2).
     const index = [...rows.keys()].indexOf(x);
@@ -906,10 +1392,27 @@ if (pearsonSimulator) {
         : originalDescription;
     });
   }
+  function syncResidualSelection(x, selected) {
+    const predicted = 300 + 50 * x;
+    const values = rows.get(x);
+    residualSelection.hidden = !selected;
+    residualSummary.textContent = selected
+      ? 'x = ' + x + ' · Residuo A: ' + signed(values[0] - predicted) +
+        ' · Residuo B: ' + signed(values[1] - predicted) + '. Puntos resaltados en ambas gráficas.'
+      : '';
+    residualPlots.forEach(({points, description, originalDescription}, index) => {
+      points.forEach(point => point.classList.toggle('residual-selected-point', selected && Number(point.dataset.x) === x));
+      description.textContent = originalDescription + (selected
+        ? ' Punto seleccionado: x = ' + x + ', residuo ' + signed(values[index] - predicted) + '.'
+        : '');
+    });
+  }
   function syncPearsonTableSelection() {
     const x = Number(choice.value);
     const selected = fitToggle.checked && rows.has(x);
+    syncPointSteps();
     syncPearsonGraphDescriptions();
+    syncResidualSelection(x, selected);
     tableSelection.hidden = !selected;
     tableReturn.hidden = !selected;
     tableSelectionX.textContent = 'x = ' + x;
@@ -922,9 +1425,9 @@ if (pearsonSimulator) {
   }
   function revealPearsonSelection() {
     if (!fitToggle.checked) return;
-    for (const {points} of plots) {
-      const point = points.find(p => p.classList.contains('pearson-selected-point'));
-      const plot = point?.closest('.pearson-plot');
+    for (const {points} of [...plots, ...(residualDetails.open ? residualPlots : [])]) {
+      const point = points.find(p => p.classList.contains('pearson-selected-point') || p.classList.contains('residual-selected-point'));
+      const plot = point?.closest('.pearson-plot, .residual-plot');
       if (!plot || plot.scrollWidth <= plot.clientWidth) continue;
       const frame = plot.getBoundingClientRect();
       const marker = point.getBoundingClientRect();
@@ -933,6 +1436,9 @@ if (pearsonSimulator) {
       plot.scrollTo({left: plot.scrollLeft + center - plot.clientWidth / 2, behavior: 'instant'});
     }
   }
+  residualDetails.addEventListener('toggle', () => {
+    if (residualDetails.open) revealPearsonSelection();
+  });
   choice.addEventListener('change', () => {
     updatePearsonExample();
     syncPearsonTableSelection();
@@ -980,7 +1486,7 @@ if (pearsonSimulator) {
   // A narrower layout or enlarged text can hide the selected point without
   // changing its value. Reveal it only when the horizontal geometry changes,
   // not when the visitor pans a chart or the layout merely grows taller.
-  const scrollPlots = plots.map(({ points }) => points[0].closest('.pearson-plot'));
+  const scrollPlots = [...plots, ...residualPlots].map(({ points }) => points[0].closest('.pearson-plot, .residual-plot'));
   const plotWidths = () => scrollPlots.map(plot => plot.clientWidth + ':' + plot.scrollWidth).join('|');
   let previousPlotWidths = plotWidths();
   function onPearsonLayoutChange() {

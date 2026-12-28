@@ -895,6 +895,14 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 .pearson-comparison dt { color: var(--muted); font-size: .85rem; }
 .pearson-comparison dd { margin: .2rem 0 0; font-weight: 700; font-size: 1.25rem; color: var(--ice); font-variant-numeric: tabular-nums; }
 .pearson-comparison dd.pearson-residual { font-size: .85rem; color: var(--ink); font-weight: 500; }
+.pearson-simulator #pearson-residual-insight {
+  margin: .65rem 0 0;
+  padding: .6rem min(.75rem, 3vw);
+  border-inline-start: 3px solid var(--ice);
+  color: var(--ink);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
 
 .pearson-comparison > div { container-type: inline-size; }
 .pearson-comparison dd:not(.pearson-residual) {
@@ -1083,3 +1091,557 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 .lab-history dt { font-size: .8rem; font-weight: 700; color: var(--ink); }
 .lab-history dd { margin: .25rem 0 0; font-size: .8rem; color: var(--muted); }
 .lab-history dd strong { display: block; color: var(--ice); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.lab-history-bar {
+  display: block;
+  inline-size: 100%;
+  block-size: max(10px, .5rem);
+  margin-block-start: .5rem;
+  border: 1px solid #7489a7;
+  border-radius: .25rem;
+  overflow: hidden;
+}
+.lab-history-track { fill: var(--panel); }
+.lab-history-fill { fill: var(--ice); }
+.lab-history .lab-history-summary {
+  color: var(--ink);
+  font-weight: 600;
+  margin-block-start: .65rem;
+}
+@media (forced-colors: active) {
+  .lab-history-bar { border-color: CanvasText; }
+  .lab-history-track { fill: Canvas; forced-color-adjust: none; }
+  .lab-history-fill { fill: CanvasText; forced-color-adjust: none; }
+}
+
+/* Optional residual diagnostics on a common -2 to +2 scale. */
+.residual-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,max(16rem,180px)),1fr));
+  gap: min(.8rem,4vw); margin-block: .25rem .75rem;
+}
+.residual-charts figure {
+  min-inline-size: 0; margin: 0; padding: min(.65rem,4vw);
+  background: var(--bg); border: 1px solid var(--line); border-radius: .7rem;
+  container: residual-figure / inline-size;
+}
+.residual-plot { overflow-x: auto; }
+.residual-plot:focus-visible { outline: 3px solid var(--ice); outline-offset: -3px; }
+.residual-charts svg {
+  display: block; width: 100%; max-width: 23rem; height: auto; margin-inline: auto;
+  min-inline-size: clamp(0px,calc(15rem - 180px),544px);
+}
+.residual-charts svg text { fill: var(--ink); font: 650 16px var(--display); }
+.residual-charts svg path { stroke: var(--line); fill: none; }
+.residual-charts svg .residual-axis { stroke: var(--muted); }
+.residual-charts svg .residual-zero { stroke: var(--ice); stroke-width: 1.8; stroke-dasharray: 5 3; }
+.residual-charts svg circle { fill: var(--ice); stroke: var(--bg); stroke-width: 1px; }
+.residual-charts .residual-caption { color: var(--muted); margin-block: .35rem 0; padding-bottom: 0; }
+.residual-scroll-hint { display: none; color: var(--muted); margin-block: .2rem .45rem; }
+@container residual-figure (width < clamp(0px,calc(15rem - 180px),544px)) {
+  .residual-scroll-hint { display: block; }
+}
+@media (forced-colors: active) {
+  .residual-charts svg text, .residual-charts svg circle { fill: CanvasText; }
+  .residual-charts svg circle { stroke: Canvas; }
+  .residual-charts svg path { stroke: GrayText; }
+  .residual-charts svg :is(.residual-zero,.residual-axis) { stroke: CanvasText; }
+  .residual-plot:focus-visible { outline-color: Highlight; }
+}
+
+/* Use the same eight bars for a visitor's own whole numbers. */
+.lab-custom:not([hidden]) {
+  display: grid; gap: .5rem; min-inline-size: 0;
+  margin-block: .25rem .6rem; padding: min(.65rem,4vw);
+  background: var(--bg); border: 1px solid #7489a7; border-radius: .65rem;
+  overflow-wrap: anywhere;
+}
+.lab-custom label { color: var(--ink); font-weight: 700; }
+.lab-custom p { margin: 0; font-size: .85rem; color: var(--muted); }
+.lab-custom #lab-custom-feedback { color: var(--ink); }
+.lab-custom #lab-custom-feedback:empty { display: none; }
+.lab-custom input, .lab-custom button {
+  min-inline-size: 0; max-inline-size: 100%; min-block-size: 44px;
+  border: 1px solid #7489a7; border-radius: .55rem; padding: .45rem min(.65rem,4vw);
+  font: inherit; color: var(--ink); background: #15243b;
+}
+.lab-custom input { width: 100%; font-variant-numeric: tabular-nums; }
+.lab-custom button { cursor: pointer; width: fit-content; font-weight: 700; overflow-wrap: anywhere; }
+.lab-custom :is(input,button):focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.lab-custom input[aria-invalid="true"] { border: 2px solid var(--red); }
+/* A value of one is shorter than the former minimum of two. Keep its label
+   centered and its final-position checkmark above the short bar. */
+#bars [data-value="1"] { height: 14%; min-block-size: 1.5em; padding-top: 0; align-content: center; position: relative; }
+#bars [data-value="1"].sorted::after {
+  position: absolute; inset-block-start: -.55em; inset-inline-start: 50%;
+  translate: -50% 0; color: var(--ink);
+}
+@media (forced-colors: active) {
+  .lab-custom :is(input,button):focus-visible { outline-color: Highlight; }
+  .lab-custom input[aria-invalid="true"] { border-color: CanvasText; }
+  #bars [data-value="1"].sorted::after { color: CanvasText; }
+}
+
+/* Free space for the graph once the visitor has applied a custom list. */
+#lab-custom-toggle:not([hidden]) {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-block-size: 44px; max-inline-size: 100%; margin-block: .25rem;
+  border: 1px solid #7489a7; border-radius: .55rem; padding: .4em min(.65rem,4vw);
+  font: inherit; font-weight: 700; color: var(--ice); background: #15243b;
+  cursor: pointer; overflow-wrap: anywhere;
+}
+#lab-custom-toggle:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) { #lab-custom-toggle:focus-visible { outline-color: Highlight; } }
+
+/* Highlight the same observation in the residual charts and provide its exact values. */
+.residual-selection:not([hidden]) {
+  display: grid; gap: .4rem; min-inline-size: 0; padding: min(.65rem,4vw);
+  border: 1px solid #7489a7; border-radius: .55rem; margin-block: .5rem;
+  background: var(--bg); overflow-wrap: anywhere;
+}
+.residual-selection p { margin: 0; padding: 0; color: var(--ink); font-weight: 650; }
+#residual-change-x {
+  width: fit-content; max-inline-size: 100%; min-block-size: 44px; padding: .4em min(.65rem,4vw);
+  border: 1px solid #7489a7; border-radius: .55rem; background: #15243b;
+  font: inherit; font-weight: 700; color: var(--ice); overflow-wrap: anywhere; cursor: pointer;
+}
+#residual-change-x:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.residual-charts svg circle.residual-selected-point { r: 6.5px; fill: #ffdb72; stroke: var(--ink); stroke-width: 1.8px; }
+@media (forced-colors: active) {
+  .residual-charts svg circle.residual-selected-point { fill: Highlight; stroke: CanvasText; }
+  #residual-change-x:focus-visible { outline-color: Highlight; }
+}
+
+/* Optional, local record of completed passes. Keep the lab compact by default. */
+.lab-pass-detail { margin-block: .65rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; color: var(--muted); }
+.lab-pass-detail summary { cursor: pointer; min-block-size: 44px; padding-block: .5rem; color: var(--ice); font-weight: 700; }
+.lab-pass-detail summary:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.lab-pass-detail p { margin: .35rem 0; font-size: .85rem; }
+#lab-pass-progress { color: var(--ink); font-weight: 650; }
+#lab-pass-log { margin: .65rem 0; padding-inline-start: min(1.8rem,8vw); font-size: .85rem; }
+#lab-pass-log:empty { display: none; }
+#lab-pass-log li { padding-block: .35rem; padding-inline-start: .25rem; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+#lab-pass-log strong { color: var(--ink); }
+@media (forced-colors: active) { .lab-pass-detail summary:focus-visible { outline-color: Highlight; } }
+
+
+/* Advance by one whole pass without replacing the existing single-step control. */
+#lab-finish-pass {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-block-size: 44px; max-inline-size: 100%; margin-block: .2rem;
+  padding: .4em min(.65rem,4vw); border: 1px solid #7489a7;
+  border-radius: .55rem; color: var(--ice); background: #15243b;
+  font: inherit; font-weight: 700; overflow-wrap: anywhere; cursor: pointer;
+}
+#lab-finish-pass:not(:disabled):hover { border-color: var(--ice); }
+#lab-finish-pass:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+#lab-finish-pass:disabled { color: var(--muted); cursor: default; border-color: var(--line); }
+@media (forced-colors: active) {
+  #lab-finish-pass:focus-visible { outline-color: Highlight; }
+  #lab-finish-pass:disabled { color: GrayText; border-color: GrayText; }
+}
+
+/* Keep the introductory shortcuts available while exploring a long laboratory.
+   Only pin a measured, comfortably fitting column; printing and no-JS stay static. */
+@media screen and (min-width: 1100px) and (min-height: 760px) {
+  .hero-copy.hero-copy--pinned {
+    position: sticky;
+    align-self: start;
+    top: calc(var(--portfolio-header-height, 5.25rem) + 1rem);
+  }
+}
+
+/* Make the live project and its demos discoverable inside the details sheet. */
+.dialog-visit {
+  display: flex; flex-wrap: wrap; align-items: stretch;
+  gap: min(.6rem, 10px);
+  margin-block: min(1rem, 16px);
+}
+.project-dialog .dialog-visit .button {
+  flex: 1 1 auto;
+  justify-content: center;
+  background: #142137;
+  border: 1px solid #7489a7;
+  color: var(--ice);
+  border-radius: .7rem;
+  padding-block: min(.6rem, 10px);
+}
+.project-dialog .dialog-visit .button > span:first-child {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.project-dialog .dialog-visit .button:hover { border-color: var(--ice); background: #233850; }
+@media (forced-colors: active) {
+  .project-dialog .dialog-visit .button { border-color: LinkText; }
+  .project-dialog .dialog-visit .button:focus-visible { outline-color: Highlight; }
+}
+
+/* Change only displayed precision; figures and source pairs stay unchanged. */
+.pearson-precision:not([hidden]) {
+  grid-column: 1 / -1; min-inline-size: 0;
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: min(.45rem, 8px) min(.7rem, 12px);
+  margin-block-start: min(.45rem, 8px);
+  padding: min(.55rem, 10px); border-radius: .6rem; border: 1px solid var(--line);
+  background: var(--bg);
+}
+.pearson-precision label { font-weight: 700; min-inline-size: 0; }
+.pearson-precision select {
+  flex: 0 1 auto; inline-size: min(100%, 4.3em); min-inline-size: min(44px, 100%);
+  min-block-size: 44px; padding: min(.25em, 6px) min(.35em, 8px);
+  font: inherit; color: var(--ink); background: var(--panel);
+  border: 1px solid #7489a7; border-radius: .5rem;
+}
+.pearson-precision select:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.pearson-precision .precision-feedback { margin: 0; flex: 1 1 min(13rem, 100%); min-inline-size: 0; color: var(--muted); }
+.pearson-charts[data-precision="4"] .pearson-value,
+.pearson-charts[data-precision="5"] .pearson-value,
+.pearson-charts[data-precision="6"] .pearson-value { font-size: min(1em, 18cqi); font-variant-numeric: tabular-nums; }
+@media (forced-colors: active) {
+  .pearson-precision select:focus-visible { outline-color: Highlight; }
+}
+@media print { .pearson-precision { display: none !important; } }
+
+/* Theoretical comparison counts, independent of the eight-bar animation. */
+.lab-scale-calculator:not([hidden]) { display: grid; gap: min(.4rem,8px); min-inline-size: 0; }
+.lab-scale-calculator label { font-weight: 700; color: var(--ink); }
+.lab-scale-entry { display: flex; flex-wrap: wrap; gap: min(.4rem,8px); }
+.lab-scale-entry input, .lab-scale-entry button {
+  font: inherit; color: var(--ink); background: var(--panel);
+  border: 1px solid #7489a7; border-radius: .5rem; min-block-size: 44px;
+  min-inline-size: min(44px,100%); max-inline-size: 100%;
+  padding: min(.35em,8px); overflow-wrap: anywhere;
+}
+.lab-scale-entry input { flex: 1 1 min(8em,100%); inline-size: 0; }
+.lab-scale-entry button { flex: 1 1 auto; cursor: pointer; font-weight: 700; }
+.lab-scale-entry :focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.lab-scale-entry input[aria-invalid="true"] { border: 2px solid currentColor; }
+.lab-scale-calculator p { margin: 0; }
+.lab-scale-calculator small { color: var(--muted); }
+.lab-scale[data-custom-size] dd strong { white-space: normal; font-size: 1em; }
+@media (forced-colors: active) { .lab-scale-entry :focus-visible { outline-color: Highlight; } }
+@media print { .lab-scale-calculator { display: none !important; } }
+
+/* Explain rejected fields beside their labels, not only in a browser tooltip. */
+.contact-form .field-error {
+  color: var(--red); font-size: .85em; line-height: 1.45;
+  font-weight: 600; overflow-wrap: anywhere; min-inline-size: 0;
+}
+.contact-form [aria-invalid="true"] { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+.form-row:has(.field-error:not([hidden])) { align-items: start; }
+@media (forced-colors: active) {
+  .contact-form .field-error { color: CanvasText; }
+  .contact-form [aria-invalid="true"] { border: 2px solid CanvasText; box-shadow: none; }
+}
+
+/* Same 0–100% scale for the explained-variation comparison. */
+.pearson-fit-summary { overflow-wrap: anywhere; min-inline-size: 0; }
+.fit-summary-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr));
+  gap: min(.65rem,3vw); margin-block: min(.65rem,12px);
+}
+.fit-summary-card { min-inline-size: 0; padding: min(.65rem,3vw); border: 1px solid #7489a7; border-radius: .6rem; background: var(--bg); }
+.fit-summary-card h3 { font-size: 1rem; margin-block: 0 .35rem; }
+.fit-summary-card p { margin: 0 0 min(.45rem,8px); font-variant-numeric: tabular-nums; }
+.fit-summary-equation { color: var(--ice); font-weight: 700; }
+.fit-summary-r2 strong { color: var(--ink); }
+.fit-summary-track { block-size: 12px; border: 1px solid #7489a7; border-radius: 999px; background: var(--panel); overflow: hidden; }
+.fit-summary-fill { display: block; block-size: 100%; background: var(--ice); border-radius: 999px; }
+.fit-summary-scale { display: flex; justify-content: space-between; gap: .35rem; font-size: .8em; color: var(--muted); }
+.fit-summary-a { inline-size: 66.654246%; }
+.fit-summary-b { inline-size: 66.624203%; }
+@media (forced-colors: active) { .fit-summary-fill { background: Highlight; forced-color-adjust: none; } }
+
+/* A direct link lands on the card, not an automatically opened modal. */
+.project-card:target { border-color: var(--ice); outline: 2px solid var(--ice); outline-offset: -3px; }
+.project-card:focus-visible { outline: 3px solid var(--ice); outline-offset: -4px; }
+.dialog-share:not([hidden]) { display: grid; gap: min(.4rem,8px); margin-block: min(.75rem,14px); min-inline-size: 0; }
+#copy-project-card { justify-self: start; max-inline-size: 100%; color: var(--ice); background: #15243b; overflow-wrap: anywhere; }
+#dialog-share-status { margin: 0; color: var(--ice); overflow-wrap: anywhere; }
+#dialog-share-status:empty { display: none; }
+.dialog-share-manual:not([hidden]) { display: grid; gap: min(.3rem,6px); min-inline-size: 0; }
+.dialog-share-manual label { font-weight: 650; overflow-wrap: anywhere; }
+#dialog-share-url { inline-size: 100%; min-inline-size: 0; min-block-size: 44px; background: var(--bg); color: var(--ink); border: 1px solid #7489a7; border-radius: .5rem; padding: min(.5em,8px); font: inherit; }
+@media (forced-colors: active) { .project-card:target,.project-card:focus-visible { outline-color: Highlight; } }
+
+/* Explain the swap target with all original inverted pairs. */
+.lab-inversion-pairs { margin-block: .65rem; border-top: 1px solid var(--line); color: var(--muted); min-inline-size: 0; overflow-wrap: anywhere; }
+.lab-inversion-pairs summary { cursor: pointer; min-block-size: 44px; padding-block: .5rem; color: var(--ice); font-weight: 700; }
+.lab-inversion-pairs summary:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.lab-inversion-pairs p { margin: .35rem 0; font-size: .85rem; }
+.lab-inversion-count { font-weight: 700; color: var(--ink); }
+.lab-inversion-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: min(.35rem,6px); padding: 0; margin: .6rem 0; list-style: none; }
+.lab-inversion-list li { min-inline-size: 0; padding: min(.4rem,6px); border: 1px solid #7489a7; border-radius: .45rem; color: var(--ink); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.lab-inversion-list li strong { color: var(--ice); }
+@media (forced-colors: active) { .lab-inversion-pairs summary:focus-visible { outline-color: Highlight; } }
+
+/* Browse adjacent observations without reopening the native x selector. */
+.pearson-point-controls {
+  display: flex; flex-wrap: wrap; align-items: stretch;
+  gap: min(.45rem,8px); margin-block: min(.35rem,8px) min(.75rem,12px); min-inline-size: 0;
+}
+.pearson-point-controls #pearson-x { flex: 0 1 min(4.5rem,100%); max-inline-size: 9rem; margin: 0; }
+.pearson-point-steps:not([hidden]) { display: flex; flex: 1 1 min(13rem,100%); flex-wrap: wrap; gap: min(.4rem,6px); max-inline-size: 20rem; min-inline-size: 0; }
+.pearson-point-steps button {
+  flex: 1 1 min(6rem,100%); min-inline-size: 0; min-block-size: 44px;
+  padding: min(.45rem,8px) min(.55rem,3vw); font: inherit; font-weight: 700; line-height: 1.3;
+  color: var(--ice); background: var(--panel); border: 1px solid #7489a7; border-radius: .5rem;
+  overflow-wrap: anywhere; cursor: pointer;
+}
+.pearson-point-steps button span { font-size: min(1em,18px); }
+.pearson-point-steps button[aria-disabled="true"] { color: var(--muted); border-style: dashed; cursor: default; }
+.pearson-point-steps button:not([aria-disabled="true"]):hover { border-color: var(--ice); }
+.pearson-point-steps button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@container pearson-comparison (max-width: 20rem) { .pearson-point-steps button span { display: none; } }
+@container pearson-comparison (max-width: 8rem) {
+  .pearson-point-controls #pearson-x, .pearson-point-steps:not([hidden]) { max-inline-size: 100%; }
+  .pearson-point-steps button { padding-inline: min(.55rem,3cqi); }
+}
+@media (forced-colors: active) {
+  .pearson-point-steps button[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
+  .pearson-point-steps button:focus-visible { outline-color: Highlight; }
+}
+
+/* Export only completed, comparable runs; keep the affordance usable at zoom. */
+#lab-history-download {
+  display: block; width: fit-content; max-width: 100%; min-height: 44px;
+  margin-block: min(.75rem,12px) min(.35rem,6px);
+  padding: min(.6rem,10px) min(.8rem,4vw); font: inherit; font-weight: 700;
+  line-height: 1.3; color: var(--ice); background: var(--panel);
+  border: 1px solid #7489a7; border-radius: .5rem;
+  overflow-wrap: anywhere; text-align: start; cursor: pointer;
+}
+#lab-history-download[hidden] { display: none; }
+#lab-history-download:hover { border-color: var(--ice); }
+#lab-history-download:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) {
+  #lab-history-download:focus-visible { outline-color: Highlight; }
+}
+
+/* Use the available reading width instead of scaling outer gutters with text. */
+@media screen {
+  @container portfolio-content (max-width: 18rem) {
+    .about-section { padding-block: min(clamp(3rem,6vw,5rem),42px); }
+    .about-grid.wrap { width: min(calc(100% - min(2rem,10vw)),75rem); gap: min(2rem,24px); }
+    .about-art { border-radius: min(1.2rem,20px); gap: min(1rem,12px); padding-bottom: min(2rem,20px); }
+    .about-avatar { width: min(9rem,120px,60%); }
+    .about-copy > p,.about-copy .text-link,.about-principles { margin-top: min(1rem,16px); }
+    .about-copy > .section-label { margin-top: 0; }
+    .about-copy :is(.about-channel,.related-site) { margin-top: min(.65rem,10px); }
+    .about-copy :is(.text-link,.about-channel,.related-site) { line-height: 1.35; min-block-size: 44px; }
+    .about-copy .text-link .icon { width: min(1.15em,22px); height: min(1.15em,22px); }
+    .about-copy .related-site > [aria-hidden] { font-size: min(1em,22px); }
+    .about-principles { gap: min(1rem,10px); }
+  }
+  @container portfolio-content (max-width: 9rem) {
+    .about-copy .text-link .icon, .about-copy .related-site > [aria-hidden] { display: none; }
+  }
+}
+
+/* Keep the focus cards readable at high text magnification. */
+@media screen {
+  @container portfolio-content (max-width: 18rem) {
+    #enfoque.wrap { width: min(calc(100% - min(2rem,10vw)),75rem); padding-block: min(clamp(3rem,6vw,5rem),42px); }
+    #enfoque .section-heading { gap: min(1rem,14px); }
+    #enfoque .focus-grid { margin-top: min(1.8rem,20px); gap: min(1.15rem,12px); }
+    #enfoque .focus-card { padding: min(clamp(1.2rem,2.5vw,2rem),4cqi,24px); border-radius: min(1.2rem,18px); }
+    #enfoque .focus-card-top .icon { width: min(2rem,36px); height: min(2rem,36px); flex: none; }
+    #enfoque .focus-card h3 { margin: min(1.2rem,16px) 0 min(.75rem,10px); }
+    #enfoque .focus-card p { margin-bottom: min(1.25rem,18px); }
+    #enfoque .focus-card .focus-foot { padding-block: min(.9rem,12px) min(.25rem,5px); line-height: 1.35; gap: min(.5rem,8px); }
+    #enfoque .focus-foot span { font-size: min(1em,22px); }
+  }
+  @container portfolio-content (max-width: 9rem) {
+    #enfoque .focus-foot > [aria-hidden] { display: none; }
+  }
+}
+
+/* Preserve legible technology names rather than scaling the type down. */
+@media screen {
+  @container portfolio-content (max-width: 18rem) {
+    .stack-strip .wrap { width: min(calc(100% - min(2rem,10vw)),75rem); gap: min(2rem,14px); padding-block: min(1rem,16px); }
+    .stack-strip ul { column-gap: min(.6rem,16px); row-gap: min(.6rem,12px); }
+    .stack-strip li { padding-inline-end: 0; }
+    .stack-strip li:nth-child(3) span { font-size: min(1em,22px); }
+  }
+  @container portfolio-content (max-width: 9rem) {
+    .stack-strip .wrap { width: calc(100% - 4vw); }
+  }
+}
+
+/* Preserve reading and controls in the project catalogue when text is enlarged. */
+@media screen {
+  @container portfolio-content (max-width: 18rem) {
+    #proyectos.wrap { width: min(calc(100% - min(2rem,10vw)),75rem); padding-block: min(clamp(3rem,6vw,5rem),42px); }
+    #proyectos .section-heading { gap: min(1rem,14px); }
+    #proyectos .project-toolbar { margin-block: min(1.7rem,24px) min(1.2rem,18px); gap: min(1rem,14px); }
+    #proyectos .project-filters { gap: min(.5rem,10px); }
+    #proyectos .filter { min-height: 44px; padding-block: min(.42rem,9px); border-radius: min(2rem,18px); flex-wrap: wrap; }
+    #proyectos .filter-total:not([hidden]) { min-inline-size: max(32px,1.3em); block-size: auto; min-block-size: 1.3em; padding: min(.25rem,5px); }
+    #proyectos .project-share button { padding: min(.45em,12px) min(.7em,18px); }
+    #proyectos .project-share-status:not(:empty), #proyectos .project-share-manual { margin-block: min(.35rem,12px); }
+    #proyectos .project-share-manual { gap: min(.35rem,8px); }
+    #proyectos .pearson-jump { gap: min(.35em,10px); padding-block: min(.3rem,8px); }
+    #project-grid { gap: min(1.4rem,14px); }
+    #project-grid .project-card { border-radius: min(1.2rem,18px); }
+    #project-grid .project-info { padding: min(clamp(1.1rem,2.5vw,2rem),4cqi,24px); }
+    #project-grid .project-info h3 { margin-block: min(.5rem,12px); }
+    #project-grid .project-info p { margin-bottom: min(1rem,18px); }
+    #project-grid .project-bottom { gap: min(.75rem,12px); }
+    #project-grid .tags { gap: min(.3rem,8px); }
+    #project-grid .tags span { padding: min(.23rem,5px) min(.52rem,12px); border-radius: min(2rem,18px); }
+    #project-grid .project-actions { margin-top: min(.35rem,8px); gap: min(.5rem,10px); }
+    #project-grid .project-actions :is(.project-details,.project-code) { min-height: 44px; padding-block: min(.5rem,12px); border-radius: min(2rem,18px); }
+    #project-grid .project-actions .text-link { min-height: 44px; line-height: 1.35; }
+  }
+  @container portfolio-content (max-width: 9rem) {
+    #proyectos .project-filters, #proyectos .filter { width: 100%; }
+    #proyectos .filter { justify-content: space-between; padding-inline: min(.75rem,2vw); }
+    #proyectos .filter-total:not([hidden]) { margin-inline-start: auto; }
+    #project-grid .project-art { padding: min(.85rem,2vw); }
+    #project-grid .project-actions :is(.project-details,.project-code) { width: 100%; justify-content: center; }
+    #project-grid .project-actions :is(.project-details,.project-code) > :is(.icon,[aria-hidden="true"]) { display: none; }
+    #proyectos .pearson-jump { display: block; }
+  }
+}
+
+/* Keep contact controls usable at large text sizes without shrinking the text. */
+@media screen {
+  @container portfolio-content (max-width: 18rem) {
+    #contacto { padding-block: min(clamp(3rem,6vw,5rem),42px); }
+    #contacto .contact-grid.wrap { width: min(calc(100% - min(2rem,5vw)),75rem); gap: min(2rem,18px); }
+    #contacto .contact-copy h2 { margin-top: min(.8rem,14px); }
+    #contacto .contact-copy > p:not(.section-label,.copy-feedback), #contacto .email-row { margin-block: min(1rem,16px); }
+    #contacto .email-row { gap: min(.6rem,10px); }
+    #contacto .copy-email { min-height: 44px; height: auto; padding-block: min(.35rem,9px); border-radius: min(2rem,16px); }
+    #contacto .copy-feedback:not(:empty) { padding-bottom: min(.6rem,10px); }
+    #contacto .copy-manual { gap: min(.35rem,8px); margin-bottom: min(.75rem,12px); }
+    #contacto .copy-manual input { padding: min(.65rem,10px) min(.7rem,12px); border-radius: min(.55rem,10px); }
+    #contacto .contact-form { padding: min(clamp(1.2rem,2.5vw,2rem),4cqi,24px); border-radius: min(1.2rem,18px); }
+    #contacto .contact-form label { gap: min(.3rem,8px); margin-block: min(.6rem,12px); }
+    #contacto .form-row { gap: min(.7rem,10px); }
+    #contacto .contact-form :is(input,textarea) { padding: min(.7rem,12px); border-radius: min(.55rem,10px); min-height: 44px; }
+    #contacto .contact-form textarea { min-height: max(112px,4.2em); }
+    #contacto .contact-form .form-help { margin-top: min(.7rem,12px); }
+    #contacto .message-limit { margin-block: 0 min(.1rem,4px); }
+    #contacto .message-limit-detail { margin-bottom: min(.85rem,14px); }
+    #contacto .contact-form .button { min-height: 44px; padding: min(.7rem,12px) min(1.15rem,18px); border-radius: min(2rem,18px); text-align: center; }
+    #contacto .contact-form .button > span { min-width: 0; overflow-wrap: anywhere; }
+    #contacto .form-preview-note { margin-block: min(.7rem,12px) min(.5rem,8px); }
+    #contacto .form-preview-fields { margin-bottom: min(1rem,16px); }
+    #contacto .contact-validation-example { margin-block: min(.65rem,12px); }
+    #contacto .contact-validation-example summary { padding-block: min(.45rem,10px); }
+    #contacto .contact-example-field { gap: min(.3rem,8px); margin-block: min(.6rem,12px); }
+  }
+  @container portfolio-content (max-width: 9rem) {
+    #contacto .copy-email, #contacto .contact-form .button { width: 100%; justify-content: center; }
+    #contacto .copy-email .icon, #contacto .contact-form .button .icon { display: none; }
+    #contacto .message-limit, #contacto .message-limit-detail { text-align: start; }
+  }
+}
+
+/* Return from long auxiliary results without resetting the demonstration. */
+:is(.lab-return, .pearson-controls-return):not([hidden]) {
+  display: block; max-inline-size: 100%; min-block-size: 44px;
+  padding: min(.45rem,8px) min(.75rem,12px); margin-block: min(.6rem,12px) 0;
+  border: 1px solid #7489a7; border-radius: .55rem;
+  background: var(--panel); color: var(--ice); font: inherit; font-weight: 700;
+  cursor: pointer; text-align: start; overflow-wrap: anywhere;
+}
+:is(.lab-return, .pearson-controls-return):hover { border-color: var(--ice); }
+:is(.lab-return, .pearson-controls-return):focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) { :is(.lab-return, .pearson-controls-return):focus-visible { outline-color: Highlight; } }
+@media print { :is(.lab-return, .pearson-controls-return) { display: none !important; } }
+
+/* A separate, reversible leave-one-out comparison; no original data is modified. */
+.pearson-sensitivity { min-inline-size: 0; overflow-wrap: anywhere; }
+.sensitivity-controls:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: min(.5rem,8px); margin-block: min(.5rem,8px); }
+.sensitivity-controls label { font-weight: 700; min-inline-size: 0; }
+.sensitivity-controls select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid #7489a7; border-radius: .5rem; min-block-size: 44px; inline-size: min(100%,4.4em); padding: min(.3em,6px); }
+.sensitivity-controls select:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.sensitivity-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: min(.65rem,3vw); margin-block: min(.5rem,8px); }
+.sensitivity-card { min-inline-size: 0; padding: min(.65rem,3vw); background: var(--bg); border: 1px solid #7489a7; border-radius: .6rem; }
+.sensitivity-card h3 { font-size: 1rem; margin-block: 0 min(.35rem,6px); }
+.sensitivity-card dl { display: grid; gap: min(.4rem,6px); margin: 0; }
+.sensitivity-card dt { color: var(--muted); font-size: .9em; }
+.sensitivity-card dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sensitivity-card .sensitivity-omitted { color: var(--ice); font-size: 1.1em; }
+.sensitivity-card dl > div + div { border-top: 1px solid var(--line); padding-block-start: min(.35rem,6px); }
+.sensitivity-message { font-weight: 700; }
+@media (forced-colors: active) { .sensitivity-controls select:focus-visible { outline-color: Highlight; } }
+@media print { .sensitivity-controls { display: none !important; } }
+
+/* Preserve identity and make the footer's return action easy to reach. */
+@media screen {
+  .footer.wrap { width: min(75rem, calc(100% - min(4rem,8vw))); gap: min(.85rem,12px); padding-block: min(1.5rem,24px); }
+  .footer .brand, .footer .back-top { min-block-size: 44px; min-inline-size: 0; max-inline-size: 100%; gap: min(.7rem,10px); }
+  .footer .brand-avatar { flex: 0 0 38px; inline-size: 38px; block-size: 38px; }
+  .footer .brand > span { min-inline-size: 0; overflow-wrap: anywhere; }
+  .footer .back-top {
+    justify-content: center; gap: min(.4rem,6px); padding: min(.3rem,5px) min(.55rem,9px);
+    border: 1px solid #7489a7; border-radius: .55rem; background: var(--panel);
+    text-align: center; overflow-wrap: anywhere;
+  }
+  .footer .back-top span { color: var(--ice); flex: none; }
+  .footer .back-top:hover, .footer .back-top:focus-visible { border-color: var(--ice); }
+  .footer p { min-inline-size: 0; overflow-wrap: anywhere; }
+}
+@media screen and (max-width: 700px) {
+  .footer .brand { flex: 1 1 auto; }
+  .footer .back-top { flex: 1 1 auto; }
+  .footer p { flex: 1 1 100%; order: 1; }
+}
+@media screen and (max-width: 350px) {
+  .footer .back-top span { display: none; }
+}
+@media (forced-colors: active) {
+  .footer .back-top { border-color: LinkText; }
+}
+
+/* Keep the project sheet readable and its actions compact without reducing text. */
+@media screen {
+  .project-dialog { border-radius: min(1.2rem,22px); }
+  .project-dialog .dialog-bar { padding: min(.75rem,12px) min(4vw,24px); gap: min(.65rem,10px); }
+  .project-dialog .dialog-close { min-height: 44px; height: auto; padding: min(.35rem,6px) min(.75rem,12px); }
+  .project-dialog .dialog-content { padding: min(.3rem,5px) min(3vw,24px) min(1rem,16px); }
+  .project-dialog h2 { margin-block: min(.8rem,14px); }
+  .project-dialog ul { padding-inline-start: min(1.2rem,22px); }
+  .project-dialog ul,.project-dialog .dialog-note { margin-block: min(1rem,12px); }
+  .project-dialog .dialog-content .button {
+    min-height: 44px; padding-block: min(.7rem,9px);
+    border-radius: min(2rem,18px); border: 1px solid transparent;
+  }
+  .project-dialog .dialog-visit { margin-block: min(1rem,12px); }
+  .project-dialog .dialog-visit .button { border-color: #7489a7; border-radius: min(.7rem,12px); }
+}
+@container portfolio-dialog (min-width: 30rem) {
+  .project-dialog .dialog-visit:has(#dialog-portfolio-sort:not([hidden])) {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .project-dialog .dialog-visit .button { text-align: center; }
+}
+@container portfolio-dialog (max-width: 14rem) {
+  .project-dialog .dialog-bar { padding: 6px 12px; }
+  .project-dialog .dialog-close { padding: 0; }
+  .project-dialog .dialog-content .button { inline-size: 100%; justify-content: center; text-align: center; }
+}
+@container portfolio-dialog (max-width: 9rem) {
+  .project-dialog .dialog-content { padding-inline: 8px; }
+  .project-dialog .dialog-content .button { padding-inline: 6px; }
+  .project-dialog .dialog-content .button > :is(.icon,[aria-hidden="true"]) { display: none; }
+}
+@media (forced-colors: active) {
+  .project-dialog .dialog-content .button { border-color: ButtonText; }
+  .project-dialog .dialog-visit .button { border-color: LinkText; }
+}
+
+/* Both labs are directly reachable from the main navigation. */
+@media screen and (min-width: 701px) {
+  .navigation { width: min(75rem,calc(100% - min(4rem,8vw))); gap: min(1rem,12px); padding-block: min(.35rem,6px); }
+  .navlinks { gap: min(.45rem,8px) clamp(8px,1.3vw,22px); justify-content: flex-start; }
+  .navlinks a { display: inline-flex; align-items: center; min-height: 44px; }
+  .nav-contact { padding: min(.5rem,8px) min(.95rem,15px); gap: min(.6rem,10px); }
+}
+@media screen and (max-width: 700px) {
+  .navlinks.open { gap: min(.4rem,6px); padding: min(.75rem,12px) min(1rem,16px); }
+  .navlinks.open a { min-height: 44px; padding: min(.5rem,8px); align-content: center; }
+}
