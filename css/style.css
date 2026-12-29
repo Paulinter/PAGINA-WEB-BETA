@@ -974,20 +974,20 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 .pearson-calculation-grid p { padding-bottom: .3rem; margin: 0; font-variant-numeric: tabular-nums; }
 .pearson-calculation-grid .pearson-calculation-result { color: var(--ice); font-size: 1.15rem; font-weight: 700; }
 
-:is(#pearson-table-return, #pearson-table-jump) {
+:is(#pearson-table-return, #pearson-table-jump, #pearson-sensitivity-jump, #pearson-pair-jump) {
   color: var(--ice); background: #15243b; border: 1px solid #7489a7;
   border-radius: .6rem; padding: .45rem min(.75rem,4vw); font: inherit; font-weight: 700;
   min-block-size: 44px; max-inline-size: 100%; overflow-wrap: anywhere; margin-block: 0 .7rem; cursor: pointer;
 }
-:is(#pearson-table-return, #pearson-table-jump):hover { border-color: var(--ice); }
+:is(#pearson-table-return, #pearson-table-jump, #pearson-sensitivity-jump, #pearson-pair-jump):hover { border-color: var(--ice); }
 #pearson-table-jump { margin-block: .75rem 0; }
 .pearson-example-share { margin-block-start: .55rem; }
 .pearson-example-share .project-share-status:empty { margin: 0; }
 .pearson-example-share .project-share-manual { margin-block: .55rem 0; }
 .pearson-preview-share-note { display: block; margin-block-start: .35rem; color: var(--muted); overflow-wrap: anywhere; }
 @media print { .pearson-example-share { display: none !important; } }
-#pearson-table-jump:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
-@media (forced-colors: active) { #pearson-table-jump:focus-visible { outline-color: Highlight; } }
+:is(#pearson-table-jump, #pearson-sensitivity-jump, #pearson-pair-jump):focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) { :is(#pearson-table-jump, #pearson-sensitivity-jump, #pearson-pair-jump):focus-visible { outline-color: Highlight; } }
 
 /* X values also act as explicit links from the data table to the simulator. */
 .pearson-row-picker-hint { color: var(--muted); overflow-wrap: anywhere; }
@@ -1033,8 +1033,9 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
   html:has(.site-header:not(.nav-ready)) { scroll-padding-top: min(.75rem,4vh); }
 }
 
-/* Keep both example addresses readable when a tablet has a narrow contact card. */
-@media screen and (min-width: 701px) {
+/* Name and email share a row only when both fields have enough space,
+   including wide phones; enlarged text naturally restores one column. */
+@media screen and (min-width: 576px) {
   .contact-form .form-row {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
     column-gap: .7rem;
@@ -1225,19 +1226,19 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 
 
 /* Advance by one whole pass without replacing the existing single-step control. */
-#lab-finish-pass {
+:is(#lab-finish-pass, #lab-finish-sort) {
   display: inline-flex; align-items: center; justify-content: center;
   min-block-size: 44px; max-inline-size: 100%; margin-block: .2rem;
   padding: .4em min(.65rem,4vw); border: 1px solid #7489a7;
   border-radius: .55rem; color: var(--ice); background: #15243b;
   font: inherit; font-weight: 700; overflow-wrap: anywhere; cursor: pointer;
 }
-#lab-finish-pass:not(:disabled):hover { border-color: var(--ice); }
-#lab-finish-pass:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
-#lab-finish-pass:disabled { color: var(--muted); cursor: default; border-color: var(--line); }
+:is(#lab-finish-pass, #lab-finish-sort):not(:disabled):hover { border-color: var(--ice); }
+:is(#lab-finish-pass, #lab-finish-sort):focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+:is(#lab-finish-pass, #lab-finish-sort):disabled { color: var(--muted); cursor: default; border-color: var(--line); }
 @media (forced-colors: active) {
-  #lab-finish-pass:focus-visible { outline-color: Highlight; }
-  #lab-finish-pass:disabled { color: GrayText; border-color: GrayText; }
+  :is(#lab-finish-pass, #lab-finish-sort):focus-visible { outline-color: Highlight; }
+  :is(#lab-finish-pass, #lab-finish-sort):disabled { color: GrayText; border-color: GrayText; }
 }
 
 /* Keep the introductory shortcuts available while exploring a long laboratory.
@@ -1352,7 +1353,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 @media (forced-colors: active) { .fit-summary-fill { background: Highlight; forced-color-adjust: none; } }
 
 /* A direct link lands on the card, not an automatically opened modal. */
-.project-card:target { border-color: var(--ice); outline: 2px solid var(--ice); outline-offset: -3px; }
+.project-card:where([data-linked-project], .project-grid:not([data-direct-link-ready]) .project-card:target) { border-color: var(--ice); outline: 2px solid var(--ice); outline-offset: -3px; }
 .project-card:focus-visible { outline: 3px solid var(--ice); outline-offset: -4px; }
 .dialog-share:not([hidden]) { display: grid; gap: min(.4rem,8px); margin-block: min(.75rem,14px); min-inline-size: 0; }
 #copy-project-card { justify-self: start; max-inline-size: 100%; color: var(--ice); background: #15243b; overflow-wrap: anywhere; }
@@ -1361,7 +1362,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 .dialog-share-manual:not([hidden]) { display: grid; gap: min(.3rem,6px); min-inline-size: 0; }
 .dialog-share-manual label { font-weight: 650; overflow-wrap: anywhere; }
 #dialog-share-url { inline-size: 100%; min-inline-size: 0; min-block-size: 44px; background: var(--bg); color: var(--ink); border: 1px solid #7489a7; border-radius: .5rem; padding: min(.5em,8px); font: inherit; }
-@media (forced-colors: active) { .project-card:target,.project-card:focus-visible { outline-color: Highlight; } }
+@media (forced-colors: active) { .project-card:where([data-linked-project], .project-grid:not([data-direct-link-ready]) .project-card:target),.project-card:focus-visible { outline-color: Highlight; } }
 
 /* Explain the swap target with all original inverted pairs. */
 .lab-inversion-pairs { margin-block: .65rem; border-top: 1px solid var(--line); color: var(--muted); min-inline-size: 0; overflow-wrap: anywhere; }
@@ -1644,4 +1645,458 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 @media screen and (max-width: 700px) {
   .navlinks.open { gap: min(.4rem,6px); padding: min(.75rem,12px) min(1rem,16px); }
   .navlinks.open a { min-height: 44px; padding: min(.5rem,8px); align-content: center; }
+}
+
+@media print { #lab-finish-sort { display: none !important; } }
+
+/* Optional worked pair of the Pearson formula, with a compact two-card layout. */
+.pearson-pair-detail { margin-block: min(.75rem,12px); min-inline-size: 0; }
+.pearson-pair-detail > summary { min-height: 44px; padding-block: 8px; color: var(--ice); font-weight: 700; cursor: pointer; }
+.pair-calculation-control:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: min(.5rem,8px); }
+.pair-calculation-control select { min-height: 44px; max-width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid #7489a7; border-radius: .5rem; padding: min(.4rem,6px); }
+.pair-common { color: var(--ink); }
+.pair-calculation-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: min(.65rem,3vw); margin-block: min(.5rem,8px); }
+.pair-calculation-card { min-width: 0; border: 1px solid #7489a7; border-radius: .6rem; background: var(--bg); padding: min(.65rem,3vw); overflow-wrap: anywhere; }
+.pair-calculation-card h4 { margin: 0 0 min(.3rem,6px); }
+.pair-calculation-card dl { display: grid; gap: min(.35rem,6px); margin: 0; }
+.pair-calculation-card dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: min(.3rem,5px); padding-block: min(.25rem,4px); border-bottom: 1px solid var(--line); }
+.pair-calculation-card dt { color: var(--muted); font-size: .85rem; min-width: 0; }
+.pair-calculation-card dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.pair-calculation-card .pair-product { color: var(--ice); }
+@media (forced-colors: active) { .pair-calculation-card { border-color: CanvasText; } .pair-calculation-control select { border-color: ButtonText; } }
+
+/* Explicitly open the separate sensitivity experiment with the selected point. */
+:is(#pearson-sensitivity-jump, #pearson-pair-jump) { margin-block: min(.55rem,8px) 0; }
+@media print { :is(#pearson-sensitivity-jump, #pearson-pair-jump) { display: none !important; } }
+
+/* Public card is already available; the offline preview can verify it directly. */
+.preview-open-public:not([hidden]) {
+  display: flex; align-items: center; justify-content: space-between; gap: min(.5rem,8px);
+  min-height: 44px; padding: min(.5rem,8px) min(.65rem,12px); min-inline-size: 0;
+  border: 1px solid #7489a7; border-radius: .55rem; background: var(--bg);
+  color: var(--ice); font-weight: 700; overflow-wrap: anywhere;
+}
+.preview-open-public > span { flex: none; }
+.preview-open-public:hover { border-color: var(--ice); }
+@media (forced-colors: active) { .preview-open-public { border-color: LinkText; background: Canvas; color: LinkText; } }
+
+/* Inspect current inversions without changing or restarting the algorithm. */
+.lab-inversion-view { display: flex; flex-wrap: wrap; gap: min(.5rem,8px); align-items: center; }
+.lab-inversion-view label { color: var(--ink); font-weight: 700; min-width: 0; }
+.lab-inversion-view select { min-height: 44px; max-width: 100%; min-width: 44px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid #7489a7; border-radius: .5rem; padding: min(.4rem,6px); }
+.lab-inversion-view select:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) { .lab-inversion-view select { border-color: ButtonText; } .lab-inversion-view select:focus-visible { outline-color: Highlight; } }
+@media print { .lab-inversion-view { display: none !important; } }
+
+/* A deliberate tap in either graph selects the nearest observed x.
+   Keep the native horizontal scrolling and the keyboard selector. */
+.pearson-tap-hint:not([hidden]) {
+  grid-column: 1 / -1; min-inline-size: 0; margin-block: min(.5rem,8px);
+  color: var(--muted); overflow-wrap: anywhere;
+}
+#pearson-fit:not(:checked) ~ .pearson-tap-hint { display: none; }
+#pearson-fit:checked ~ .pearson-charts svg.is-point-picker { cursor: crosshair; }
+@media print { .pearson-tap-hint { display: none !important; } }
+
+/* Keep the filter controls reachable after tall project cards. */
+.project-filter-return:not([hidden]) {
+  display: flex; align-items: center; gap: .5em; max-width: 100%;
+  min-height: 44px; margin-block-start: min(1rem,16px);
+  padding: min(.5rem,9px) min(.8rem,14px); border: 1px solid #7489a7;
+  border-radius: .65rem; color: var(--ice); background: var(--panel);
+  font: inherit; font-weight: 700; cursor: pointer; overflow-wrap: anywhere;
+}
+.project-filter-return span { flex: none; }
+.project-filter-return:hover { border-color: var(--ice); }
+.project-filter-return:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) { .project-filter-return { border-color: ButtonText; color: ButtonText; background: ButtonFace; } .project-filter-return:focus-visible { outline-color: Highlight; } }
+@media print { .project-filter-return { display: none !important; } }
+
+/* Keep applying a list visually distinct from proposing new numbers. */
+.lab-custom-actions { display: flex; flex-wrap: wrap; gap: min(.5rem,8px); min-width: 0; }
+.lab-custom-actions button { flex: 1 1 min(100%,9.25em); width: auto; line-height: 1.3; padding: min(.45rem,8px) min(.65rem,8px); }
+#lab-custom-apply { background: #153449; color: var(--ice); border-color: var(--ice); }
+#lab-custom-random { background: var(--panel); }
+.lab-custom-actions button:hover { border-color: var(--ice); }
+@media (forced-colors: active) { #lab-custom-apply, #lab-custom-random { background: ButtonFace; color: ButtonText; border-color: ButtonText; } }
+
+/* On wide phones keep the project illustrations beside the description,
+   rather than filling the whole card width with decorative art. */
+@media screen and (min-width: 576px) and (max-width: 700px) {
+  @container portfolio-content (min-width: 34rem) {
+    #project-grid .project-card:not([hidden]) {
+      display: grid; grid-template-columns: minmax(0,40%) minmax(0,1fr);
+    }
+    #project-grid .project-art {
+      height: 100%; min-height: 12rem; padding: 2.4rem .55rem 1rem;
+      border-bottom: 0; border-inline-end: 1px solid var(--line);
+    }
+    #project-grid .art-corner { left: .55rem; max-width: calc(100% - 2.1rem); text-align: left; overflow-wrap: anywhere; }
+    #project-grid .art-open { right: .55rem; }
+    #project-grid .mini-browser { width: 94%; }
+    #project-grid .mini-identity { padding-inline: .45rem; gap: .35rem; }
+    #project-grid .mini-identity span { margin-left: -.3rem; }
+    #project-grid .code-display { max-width: 100%; padding: .65rem .35rem; gap: .35rem; transform: none; }
+    #project-grid .algorithm-graphic { width: 94%; }
+    #project-grid .algorithm-row { gap: .3rem; }
+    #project-grid .project-info { padding: .85rem; min-width: 0; }
+    #project-grid .project-actions .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+  }
+}
+
+/* Compare observed pass records without losing the completed runs. */
+.lab-pass-comparison { margin-block: .65rem; border-top: 1px solid var(--line); }
+.lab-pass-comparison summary { cursor: pointer; min-height: 44px; padding-block: .5rem; color: var(--ice); font-weight: 700; overflow-wrap: anywhere; }
+.lab-pass-comparison summary:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+#lab-pass-comparison-list { list-style: none; padding: 0; margin: .65rem 0 0; display: grid; gap: .45rem; }
+#lab-pass-comparison-list > li { min-width: 0; border: 1px solid #7489a7; border-radius: .45rem; padding: min(.5rem,3vw); }
+#lab-pass-comparison-list > li > strong { display: block; color: var(--ink); font-size: .82rem; margin-bottom: .3rem; }
+.lab-pass-comparison-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,7.5rem),1fr)); gap: .4rem; }
+.lab-pass-comparison-grid > div { min-width: 0; color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+.lab-pass-comparison-grid b, .lab-pass-comparison-grid span { display: block; }
+.lab-pass-comparison-grid b { color: var(--ice); }
+@media (forced-colors: active) { .lab-pass-comparison summary:focus-visible { outline-color: Highlight; } }
+
+/* Select any observed x beside the residual charts, using a native control. */
+.residual-picker:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: min(.45rem,8px); margin-block: min(.5rem,8px); min-width: 0; }
+.residual-picker label { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.residual-picker select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid #7489a7; border-radius: .5rem; min-height: 44px; inline-size: min(100%,4.5em); padding: min(.3em,6px); }
+.residual-picker p { flex: 1 1 100%; margin: 0; padding: 0; color: var(--muted); overflow-wrap: anywhere; }
+.residual-picker select:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) { .residual-picker select:focus-visible { outline-color: Highlight; } }
+@media print { .residual-picker { display: none !important; } }
+
+/* Best and worst case on the same theoretical comparison calculator. */
+#lab-scale-order { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid #7489a7; border-radius: .5rem; min-height: 44px; width: 100%; min-width: 0; padding: min(.35em,8px); }
+#lab-scale-order:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.lab-scale-swaps { display: block; margin-block-start: .35em; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (forced-colors: active) { #lab-scale-order:focus-visible { outline-color: Highlight; } }
+
+/* Two concrete arrangements make equal inversion counts and unequal work visible. */
+.lab-same-swaps { margin-block: .65rem; border-top: 1px solid var(--line); color: var(--muted); min-inline-size: 0; overflow-wrap: anywhere; }
+.lab-same-swaps summary { cursor: pointer; min-block-size: 44px; padding-block: .5rem; color: var(--ice); font-weight: 700; }
+.lab-same-swaps summary:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.lab-same-swaps p { margin: .35rem 0 .6rem; }
+.lab-same-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: min(.5rem,8px); }
+.lab-same-example { min-inline-size: 0; padding: min(.65rem,10px); border: 1px solid #7489a7; border-radius: .55rem; }
+.lab-same-example h4 { margin: 0; color: var(--ink); font-size: 1em; }
+.lab-same-values { color: var(--ice); font-variant-numeric: tabular-nums; font-weight: 700; user-select: text; }
+.lab-same-example dl { display: grid; gap: .35em; margin: 0; }
+.lab-same-example dt { font-weight: 700; color: var(--ink); }
+.lab-same-example dd { margin: 0; font-variant-numeric: tabular-nums; }
+.lab-same-example p:last-child { margin-block-end: 0; }
+@media (forced-colors: active) { .lab-same-swaps summary:focus-visible { outline-color: Highlight; } .lab-same-example { border-color: CanvasText; } }
+
+/* The browser's :target can stay stale after history.pushState().
+   Use the real URL when JavaScript is active, and native :target without JS. */
+.project-link-target { display: none; }
+.project-card:where([data-linked-project], .project-grid:not([data-direct-link-ready]) .project-card:target) .project-meta { display: flex; align-items: center; flex-wrap: wrap; gap: min(.4rem,7px); }
+.project-card:where([data-linked-project], .project-grid:not([data-direct-link-ready]) .project-card:target) .project-link-target {
+  display: inline-block; color: var(--bg); background: var(--ice);
+  border: 1px solid var(--ice); border-radius: .4rem; padding: .12em .45em;
+  font-size: .75rem; font-weight: 700; max-inline-size: 100%; min-inline-size: 0; overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  .project-card:where([data-linked-project], .project-grid:not([data-direct-link-ready]) .project-card:target) .project-link-target { color: HighlightText; background: Highlight; border-color: Highlight; forced-color-adjust: none; }
+}
+@media print {
+  .project-card:where([data-linked-project], .project-grid:not([data-direct-link-ready]) .project-card:target) { outline: none; border-color: var(--line); }
+  .project-card:where([data-linked-project], .project-grid:not([data-direct-link-ready]) .project-card:target) .project-link-target { display: none; }
+}
+
+/* A portable, readable portfolio profile for print or PDF, independent of filters. */
+.print-site-url, .print-space { display: none; }
+@media print {
+  @page { margin: 10mm; }
+  :root { font: 10.5pt/1.25 "DM Sans",system-ui,sans-serif; --ink: #172132;
+    --muted: #334458; --ice: #174f76; --line: #a3b2c3; }
+  .wrap { width: 100%; max-width: none; }
+  .hero, .section, .contact-section, .about-section { padding-block: .3rem; }
+  .hero { display: block; break-inside: avoid; }
+  .hero-copy .section-label::before { display: none; }
+  .hero-copy h1 { font-size: 24pt; letter-spacing: -.035em; line-height: 1.05; margin: .15rem 0 .25rem; }
+  .hero-copy h1 br, .about-copy h2 br, #focus-title br, #contact-title br, .section-summary br { display: none; }
+  .print-space { display: inline-block; width: .34em; letter-spacing: normal; }
+  .hero-copy .highlight { color: var(--ice); }
+  .lead, .section-summary { max-width: none; font-size: 10.5pt; }
+  .print-site-url { display: block; color: var(--ice); font-size: 9pt; margin-top: .15rem; overflow-wrap: anywhere; }
+  .stack-strip, .about-section, .contact-section { background: #fff; border-color: var(--line); }
+  .stack-strip .wrap { gap: .25rem .7rem; padding-block: .35rem; }
+  .stack-strip ul { gap: .3rem .7rem; }
+  .stack-strip li { font-size: 9pt; padding: 0; color: var(--ink); }
+  .section-heading { display: block; margin-bottom: .35rem; }
+  main h2 { font-size: 15pt; line-height: 1.15; margin: .15rem 0; }
+  .section-label + h2 { margin-top: .1rem; }
+  .project-grid { gap: .35rem; }
+  #project-grid .project-card { display: block; border-radius: .35rem; box-shadow: none; }
+  .project-info, .focus-card { display: block; padding: .4rem; }
+  .project-status { color: #17604b; font-size: 9pt; }
+  .learning-status { color: #803a48; }
+  .project-info h3, .focus-card h3 { font-size: 12pt; margin: .15rem 0; }
+  .project-info p { max-width: none; margin-bottom: .25rem; }
+  .project-bottom, .project-actions { display: block; margin: 0; }
+  .tags { gap: .25rem; margin-bottom: .2rem; }
+  .tags span { font-size: 8.5pt; padding: .05rem .35rem; }
+  .project-actions a[href^="https://"] { display: block; min-height: 0; height: auto;
+    padding: 0; border: 0; margin: .12rem 0; font-size: 8.5pt; overflow-wrap: anywhere; }
+  .project-actions a[href^="https://"]::after { content: " — " attr(href); }
+  .project-actions .icon, .focus-foot, .about-copy > a[href="#contacto"],
+  .contact-star, .contact-copy .copy-feedback,
+  .contact-copy .copy-manual, .project-dialog, .project-dialog::backdrop { display: none !important; }
+  .projects-note { margin-top: .3rem; font-size: 9pt; }
+  .about-section, #enfoque, .contact-section { break-inside: avoid; }
+  .about-copy > p, .about-copy .text-link, .contact-copy > p, .email-row { margin-top: .25rem; }
+  .about-copy .about-channel, .about-copy .related-site, .contact-copy .text-link {
+    display: block; min-height: 0; padding: 0; margin: .15rem 0; border: 0;
+    background: none; color: var(--ice); font-size: 9pt; overflow-wrap: anywhere; }
+  .about-copy .about-channel::after, .about-copy .related-site::after, .contact-copy .text-link::after { content: " — " attr(href); }
+  .about-related { margin: 0; }
+  .about-principles { margin-top: .2rem; font-size: 9pt; }
+  .about-copy .related-site span, .contact-copy .text-link .icon { display: none; }
+  .focus-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem; margin-top: .3rem; }
+  .focus-card { border-radius: .35rem; }
+  .focus-card-top { display: none; }
+  .focus-card p { margin: 0; }
+  .contact-copy { display: grid; grid-template-columns: minmax(0,1.22fr) minmax(0,1fr); gap: .1rem .5rem; align-items: start; }
+  .contact-copy > .section-label { grid-column: 1 / -1; margin: 0; }
+  .contact-copy h2 { grid-column: 1; grid-row: 2; margin: 0; }
+  .contact-copy > p:not(.section-label):not(.copy-feedback) { grid-column: 1; grid-row: 3; margin: 0; }
+  .contact-copy .email-row { grid-column: 2; grid-row: 2; margin: 0; }
+  .contact-copy > .text-link { grid-column: 2; grid-row: 3; margin: 0; }
+  .contact-copy .contact-address { overflow-wrap: anywhere; }
+
+  .contact-copy .text-link { min-height: 0 !important; }
+  body.dialog-open { overflow: visible; }
+  .contact-copy .contact-address { font-size: 10.5pt; min-height: 0; }
+}
+
+/* Fixed examples are explicit actions, not automatic resets. */
+.lab-preset-load:not([hidden]) { display: block; width: 100%; min-width: 0; min-height: 44px; margin-block-start: min(.55rem,9px); padding: min(.45rem,8px) min(.65rem,10px); color: var(--ice); background: #153449; border: 1px solid #7489a7; border-radius: .5rem; font: inherit; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; cursor: pointer; }
+.lab-preset-load:hover { border-color: var(--ice); }
+.lab-preset-load:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) { .lab-preset-load { color: ButtonText; background: ButtonFace; border-color: ButtonText; } .lab-preset-load:focus-visible { outline-color: Highlight; } }
+@media print { .lab-preset-load { display: none !important; } }
+
+/* Review links stay beside the submit action; the detailed errors stay at the fields. */
+.contact-error-summary {
+  margin-block: min(.8rem,14px); padding: min(.75rem,12px);
+  border: 1px solid var(--red); border-inline-start-width: 4px; border-radius: min(.65rem,10px);
+  background: #201c29; color: var(--ink); overflow-wrap: anywhere; min-width: 0;
+}
+.contact-error-summary p { margin: 0 0 min(.35rem,6px); font-weight: 700; line-height: 1.4; }
+.contact-error-summary ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9em),1fr)); gap: min(.3rem,6px); }
+.contact-error-summary li { min-width: 0; }
+.contact-error-summary button {
+  width: 100%; min-height: 44px; border: 1px solid var(--red); border-radius: min(.45rem,8px);
+  background: transparent; color: var(--ink); font: inherit; text-decoration: underline;
+  cursor: pointer; padding: min(.35rem,7px); overflow-wrap: anywhere; line-height: 1.3;
+}
+.contact-error-summary button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.contact-error-summary .contact-review-example { margin: 0; font-size: .9em; color: var(--muted); }
+@media (forced-colors: active) {
+  .contact-error-summary { background: Canvas; color: CanvasText; border-color: CanvasText; }
+  .contact-error-summary button { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+  .contact-error-summary button:focus-visible { outline-color: Highlight; }
+}
+
+/* Compare every independent leave-one-out experiment, without changing the active case. */
+.sensitivity-overview { min-width: 0; margin-block: min(.75rem,12px); }
+.sensitivity-overview summary { min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.sensitivity-overview-key { border-inline-start: 3px solid var(--ice); padding-inline-start: min(.65rem,10px); }
+.sensitivity-overview-scroll { min-width: 0; max-width: 100%; overflow-x: auto; border: 1px solid #7489a7; border-radius: min(.55rem,9px); padding: min(.35rem,6px); }
+.sensitivity-overview-scroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sensitivity-overview-scroll caption { text-align: start; color: var(--muted); overflow-wrap: anywhere; padding: min(.3rem,5px); }
+.sensitivity-overview-scroll :is(th,td) { padding: min(.35rem,6px); border-block-end: 1px solid var(--line); text-align: end; white-space: nowrap; }
+.sensitivity-overview-scroll thead th { text-align: center; }
+.sensitivity-overview-scroll tbody th { text-align: center; }
+.sensitivity-overview-scroll .sensitivity-largest { font-weight: 800; color: var(--ice); background: #172d45; }
+.sensitivity-overview :focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) {
+ .sensitivity-overview-key, .sensitivity-overview-scroll { border-color: CanvasText; }
+ .sensitivity-overview-scroll .sensitivity-largest { color: CanvasText; background: Canvas; }
+ .sensitivity-overview :focus-visible { outline-color: Highlight; }
+}
+@media print { .sensitivity-overview { display: none !important; } }
+
+/* Inspect the actual comparison before and after swapping, without changing the list. */
+.lab-comparison-inspector { min-width: 0; margin-block: min(.55rem,10px); border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.lab-comparison-inspector summary { cursor: pointer; min-height: 44px; padding-block: min(.5rem,8px); color: var(--ice); font-weight: 700; }
+.lab-comparison-inspector > p { color: var(--muted); line-height: 1.45; margin: min(.35rem,6px) 0; }
+.lab-inspector-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: min(.45rem,8px); }
+.lab-inspector-grid section { min-width: 0; padding: min(.6rem,10px); border: 1px solid #7489a7; border-radius: min(.55rem,9px); background: var(--bg); }
+.lab-inspector-grid h3 { color: var(--ice); font-size: 1em; margin: 0 0 min(.35rem,6px); }
+.lab-inspector-grid p { margin: min(.3rem,5px) 0; font-size: .93em; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.lab-comparison-inspector summary:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .lab-inspector-grid section { border-color: CanvasText; }
+  .lab-comparison-inspector summary:focus-visible { outline-color: Highlight; }
+}
+@media print { .lab-comparison-inspector { display: none !important; } }
+
+/* Recover the applied list without resetting the current demonstration. */
+#lab-custom-discard { background: var(--panel); min-height:44px; }
+@media (forced-colors: active) { #lab-custom-discard { background: ButtonFace; color: ButtonText; border-color: ButtonText; } }
+
+/* Inspect an omission directly from the comparison table, without changing the data. */
+#sensitivity-overview-jump, .sensitivity-row-choice {
+  font: inherit; font-weight: 700; color: var(--ink); background: var(--panel);
+  border: 1px solid #7489a7; border-radius: min(.5rem,8px); cursor: pointer;
+  min-height: 44px; min-width: 44px;
+}
+#sensitivity-overview-jump { max-width: 100%; padding: min(.45rem,7px) min(.65rem,10px); overflow-wrap: anywhere; }
+.sensitivity-row-choice { padding: min(.2rem,3px) min(.35rem,6px); }
+#sensitivity-overview-jump:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.sensitivity-overview-scroll tbody tr[aria-current="true"] :is(th,td) { border-block: 2px solid #ffdb72; }
+.sensitivity-row-choice[aria-current="true"] { text-decoration: underline; text-underline-offset: .16em; }
+@media(forced-colors:active) {
+  #sensitivity-overview-jump, .sensitivity-row-choice { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+  #sensitivity-overview-jump:focus-visible { outline-color: Highlight; }
+  .sensitivity-overview-scroll tbody tr[aria-current="true"] :is(th,td) { border-block-color: CanvasText; }
+}
+@media print { #sensitivity-overview-jump { display:none !important; } }
+
+/* Export verified per-pass records separately from the overall totals. */
+#lab-pass-download:not([hidden]) {
+  display: block; width: fit-content; max-width: 100%; min-height: 44px;
+  margin-block: min(.75rem,12px) min(.35rem,6px);
+  padding: min(.6rem,10px) min(.8rem,4vw); font: inherit; font-weight: 700;
+  line-height: 1.3; color: var(--ice); background: var(--panel);
+  border: 1px solid #7489a7; border-radius: .5rem;
+  overflow-wrap: anywhere; text-align: start; cursor: pointer;
+}
+#lab-pass-download:hover { border-color: var(--ice); }
+#lab-pass-download:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) {
+  #lab-pass-download { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
+  #lab-pass-download:focus-visible { outline-color: Highlight; }
+}
+
+/* Numeric alternative to the residual charts, with an independent CSV. */
+.residual-values-title { margin-block: min(.7rem,12px) min(.3rem,5px); overflow-wrap: anywhere; }
+.residual-values-scroll { max-width: 100%; min-width: 0; overflow-x: auto; border: 1px solid #7489a7; border-radius: min(.55rem,9px); margin-block-end: min(.75rem,12px); padding: min(.35rem,6px); }
+.residual-values-scroll table { min-width: max-content; }
+.residual-values-scroll caption { text-align: start; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.residual-values-scroll :is(th,td) { padding: min(.35rem,6px); }
+.residual-values-scroll:focus-visible, #residual-download:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+#residual-download:not([hidden]) { display: block; max-width: 100%; width: fit-content; min-height: 44px; color: var(--ice); background: #15243b; border: 1px solid #7489a7; border-radius: min(.7rem,11px); padding: min(.5rem,8px) min(.8rem,4vw); font: inherit; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; text-align: start; margin-bottom: min(.45rem,7px); cursor: pointer; }
+#residual-download:hover { border-color: var(--ice); }
+@media (forced-colors: active) {
+  .residual-values-scroll { border-color: CanvasText; }
+  #residual-download { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
+  .residual-values-scroll:focus-visible, #residual-download:focus-visible { outline-color: Highlight; }
+}
+
+/* Keep playback controls on one row where the lab has enough space for
+   the full labels, even when Iniciar changes to Continuar. */
+@media screen {
+  @container portfolio-lab (min-width: 20rem) and (max-width: 25rem) {
+    .controls:not([hidden]) {
+      display: grid;
+      grid-template-columns: repeat(3,minmax(0,1fr));
+    }
+    .controls #run, .controls #step, .controls #reset {
+      min-inline-size: 0;
+      padding-inline: .3rem;
+    }
+    .controls #reset { gap: .3em; }
+  }
+}
+
+/* Keep the creator's identity visible on phones, without the tall desktop
+   artwork or cropping the original channel banner. */
+@media screen and (max-width: 700px) {
+  @container portfolio-content (min-width: 18rem) {
+    .about-art {
+      display: grid;
+      grid-template-columns: auto minmax(0,1fr);
+      grid-template-rows: auto auto;
+      column-gap: .75rem;
+      row-gap: 0;
+      align-items: center;
+      justify-items: start;
+      padding: 0 .75rem .6rem;
+    }
+    .about-banner {
+      grid-column: 1 / -1;
+      width: calc(100% + 1.5rem);
+      max-width: none;
+      margin-inline: -.75rem;
+    }
+    .about-avatar {
+      position: relative;
+      width: 3.75rem;
+      height: auto;
+      margin-top: .25rem;
+      margin-bottom: 0;
+      background: var(--panel);
+    }
+    .about-art-footer {
+      justify-content: start;
+      text-align: start;
+      padding-block: .4rem 0;
+    }
+  }
+}
+
+/* On moderately wide tablets, keep the three equally important paths aligned.
+   The container threshold preserves the stacked layout with enlarged text. */
+@media screen and (min-width: 800px) and (max-width: 56rem) {
+  @container portfolio-content (min-width: 50rem) {
+    .focus-grid {
+      grid-template-columns: repeat(3,minmax(0,1fr));
+      gap: 1rem;
+    }
+    .focus-card {
+      padding-inline: 1rem;
+    }
+    .focus-card .focus-foot {
+      min-height: 3.5rem;
+    }
+  }
+}
+
+/* Put the wider form beside the short contact introduction on compact tablets.
+   Keep enough space for the full address and preserve the large-text layout. */
+@media screen and (min-width: 705px) and (max-width: 1100px) {
+  @container portfolio-content (min-width: 44.0625rem) {
+    .contact-grid {
+      grid-template-columns: minmax(14.5rem,1fr) minmax(0,1.4fr);
+      gap: clamp(1.25rem,3vw,2rem);
+    }
+  }
+}
+
+/* Keep all three catalogue choices together in a single, balanced row on
+   compact phones. Put counts below the full labels; no text-size reduction. */
+@media screen and (min-width: 320px) and (max-width: 440px) {
+  @container portfolio-content (min-width: 17rem) {
+    #proyectos .project-filters:not([hidden]) {
+      display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr));
+      gap: 6px;
+    }
+    #proyectos .filter {
+      display: grid; grid-template-rows: minmax(2.5em,auto) auto;
+      justify-items: center; align-items: center; gap: 2px;
+      min-width: 0; padding: 4px 3px; border-radius: .7rem;
+      line-height: 1.2; text-align: center;
+    }
+    #proyectos .filter-label { min-width: 0; overflow-wrap: anywhere; }
+  }
+}
+
+/* Four introductory destinations: pair them in aligned rows when the
+   available column fits two full labels, instead of isolated last links. */
+@media screen {
+  .hero-copy { container: hero-shortcuts / inline-size; }
+  @container hero-shortcuts (min-width: 20rem) and (max-width: 31rem) {
+    .hero-copy .actions {
+      display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: min(.65rem,10px); align-items: stretch;
+    }
+    .hero-copy .actions > a:not([hidden]) {
+      width: 100%; min-height: 44px; justify-content: center;
+      text-align: center; padding-inline: min(.55rem,2vw);
+      gap: min(.35rem,5px);
+    }
+  }
 }

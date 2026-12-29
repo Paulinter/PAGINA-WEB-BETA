@@ -147,6 +147,21 @@ const filters = [...document.querySelectorAll('.filter')];
 const localPreview = location.protocol === 'file:';
 const projectCount = document.querySelector('.project-count');
 const projectGrid = document.querySelector('#project-grid');
+// Keep the shared-card highlight in sync with the actual URL, even after
+// filters use pushState (which does not update the browser's :target).
+function syncProjectTargets() {
+  projectGrid.setAttribute('data-direct-link-ready', '');
+  cards.forEach(card => {
+    const linked = location.hash === '#' + card.id;
+    card.toggleAttribute('data-linked-project', linked);
+    if (linked) card.setAttribute('aria-describedby', card.id + '-target');
+    else card.removeAttribute('aria-describedby');
+  });
+}
+window.addEventListener('hashchange', syncProjectTargets);
+window.addEventListener('popstate', syncProjectTargets);
+syncProjectTargets();
+
 const validFilters = new Set(filters.map((button) => button.dataset.filter));
 const filterCopy = document.querySelector('#copy-project-filter');
 const filterCopyStatus = document.querySelector('#project-share-status');
@@ -162,7 +177,13 @@ function canFocusCopyFallback(button) {
   const bottom = top + (viewport?.height ?? window.innerHeight);
   const left = viewport?.offsetLeft ?? 0;
   const right = left + (viewport?.width ?? window.innerWidth);
-  return rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right;
+  // Project details scroll inside a clipped content area beneath the dialog header.
+  // A button may intersect the viewport but still be hidden behind that clip.
+  const clip = button.closest('.dialog-content')?.getBoundingClientRect();
+  return rect.bottom > Math.max(top, clip?.top ?? top) &&
+    rect.top < Math.min(bottom, clip?.bottom ?? bottom) &&
+    rect.right > Math.max(left, clip?.left ?? left) &&
+    rect.left < Math.min(right, clip?.right ?? right);
 }
 let selectedFilter;
 let copyRequest = 0;
@@ -235,6 +256,7 @@ function chooseProjectFilter(value) {
     if (location.hash !== '#proyectos' || getProjectFilter() !== value) {
       history.pushState({ previewFilter: value }, '', '#proyectos');
     }
+    syncProjectTargets();
     return;
   }
   const url = new URL(location.href);
@@ -242,6 +264,7 @@ function chooseProjectFilter(value) {
   if (value === 'all') url.searchParams.delete('filtro');
   else url.searchParams.set('filtro', value);
   if (url.href !== location.href) history.pushState(null, '', url);
+  syncProjectTargets();
 }
 filters.forEach((button) => button.addEventListener('click', () => chooseProjectFilter(button.dataset.filter)));
 // Follow the matching project category from the focus cards without a page reload.
@@ -258,6 +281,17 @@ document.querySelectorAll('[data-focus-filter]').forEach((link) => {
 window.addEventListener('popstate', () => renderProjectFilter(getProjectFilter()));
 renderProjectFilter(getProjectFilter());
 document.querySelector('.project-filters').hidden = false;
+// Return from the last card to the active category without modifying history,
+// sharing state, count, or selected project filter.
+const returnToFilters = document.querySelector('.project-filter-return');
+returnToFilters.addEventListener('click', () => {
+  const active = filters.find(button => button.dataset.filter === selectedFilter);
+  if (!active) return;
+  active.focus({ preventScroll: true });
+  active.scrollIntoView({ block: 'center', inline: 'nearest' });
+});
+returnToFilters.hidden = false;
+
 document.querySelector('.project-share').hidden = false;
 const projects = {
   creator: {
@@ -325,12 +359,15 @@ const dialogShareButton = dialog.querySelector('#copy-project-card');
 const dialogShareStatus = dialog.querySelector('#dialog-share-status');
 const dialogShareManual = dialog.querySelector('.dialog-share-manual');
 const dialogShareUrl = dialog.querySelector('#dialog-share-url');
+const dialogShareOpenPublic = dialog.querySelector('#dialog-share-open-public');
 let dialogShareGeneration = 0;
 function resetDialogShare() {
   dialogShareGeneration++;
   dialogShareStatus.textContent = '';
   dialogShareManual.hidden = true;
   dialogShareUrl.value = '';
+  dialogShareOpenPublic.hidden = true;
+  dialogShareOpenPublic.removeAttribute('href');
 }
 dialogShareUrl.addEventListener('focus', () => dialogShareUrl.select());
 dialogShareUrl.addEventListener('click', () => dialogShareUrl.select());
@@ -341,14 +378,17 @@ dialogShareButton.addEventListener('click', async () => {
   const address = 'https://pagina-web-beta.onrender.com/#' + card.id;
   function manual(message) {
     if (request !== dialogShareGeneration || !dialog.open) return;
+    const canFocus = canFocusCopyFallback(dialogShareButton);
     dialogShareUrl.value = address;
+    dialogShareOpenPublic.hidden = !localPreview;
+    if (localPreview) dialogShareOpenPublic.href = address;
     dialogShareManual.hidden = false;
     dialogShareStatus.textContent = message;
-    if (canFocusCopyFallback(dialogShareButton)) { dialogShareUrl.focus(); dialogShareUrl.select(); }
+    if (canFocus) { dialogShareUrl.focus(); dialogShareUrl.select(); }
   }
   dialogShareStatus.textContent = '';
   if (localPreview) {
-    manual('Vista local: este enlace llevará al proyecto cuando se publique la mejora. Cópialo manualmente.');
+    manual('Copia local: el enlace lleva a la tarjeta del proyecto en el portafolio publicado. Cópialo o abre la tarjeta directamente.');
     return;
   }
   try {
@@ -524,6 +564,27 @@ updateMessageCount();
 const validatedFields = ['nombre', 'email', 'mensaje'].map(id => form.elements[id]);
 const fieldDescriptions = new Map(validatedFields.map(field => [field, field.getAttribute('aria-describedby') || '']));
 let contactValidationAttempted = false;
+const contactSummary = form.querySelector('.contact-error-summary');
+const contactErrorCount = document.getElementById('contact-error-count');
+const contactReviewButtons = [...contactSummary.querySelectorAll('[data-review-field]')];
+function updateContactSummary() {
+  let count = 0;
+  contactReviewButtons.forEach(button => {
+    const invalid = !form.elements[button.dataset.reviewField].validity.valid;
+    button.closest('li').hidden = !invalid;
+    if (invalid) count++;
+  });
+  contactSummary.hidden = count === 0;
+  const label = count === 1 ? 'Revisa 1 campo antes de enviar.' : count ? 'Revisa ' + count + ' campos antes de enviar.' : '';
+  if (contactErrorCount.textContent !== label) contactErrorCount.textContent = label;
+}
+contactReviewButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    const field = form.elements[button.dataset.reviewField];
+    field.focus({ preventScroll: true });
+    if (document.activeElement === field) field.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
+});
 function contactError(field) {
   const v = field.validity;
   if (v.valid) return '';
@@ -551,15 +612,17 @@ function updateContactError(field) {
 }
 function updateContactErrors() {
   validatedFields.forEach(updateContactError);
+  updateContactSummary();
 }
 validatedFields.forEach(field => {
   field.addEventListener('input', () => {
-    if (contactValidationAttempted) updateContactError(field);
+    if (contactValidationAttempted) { updateContactError(field); updateContactSummary(); }
   });
   field.addEventListener('change', () => {
     if (contactValidationAttempted) {
       if (field === messageField) updateMessageCount();
       updateContactError(field);
+      updateContactSummary();
     }
   });
 });
@@ -632,13 +695,28 @@ function setupLab() {
   const bars = [...document.querySelectorAll('#bars li')];
   const initial = bars.map(bar => Number(bar.dataset.value));
   const ascending = initial.slice().sort((a, b) => a - b);
-  const examples = new Map([['mixed', initial], ['sorted', ascending], ['reverse', ascending.slice().reverse()], ['duplicates', [4, 4, 2, 7, 7, 2, 9, 4]]]);
+  const examples = new Map([['mixed', initial], ['sorted', ascending], ['reverse', ascending.slice().reverse()], ['duplicates', [4, 4, 2, 7, 7, 2, 9, 4]], ['nearly', [1, 2, 3, 4, 5, 6, 8, 7]], ['max-first', [8, 1, 2, 3, 4, 5, 6, 7]], ['min-last', [2, 3, 4, 5, 6, 7, 8, 1]]]);
   const picker = document.querySelector('#lab-example');
   const customForm = document.querySelector('.lab-custom');
   const customToggle = document.querySelector('#lab-custom-toggle');
   const customValues = document.querySelector('#lab-custom-values');
   const customFeedback = document.querySelector('#lab-custom-feedback');
+  const customDiscard = document.querySelector('#lab-custom-discard');
   examples.set('custom', initial.slice());
+  function updateCustomDraft() {
+    const dirty = customValues.value !== examples.get('custom').join(', ');
+    customDiscard.hidden = !dirty;
+    return dirty;
+  }
+  customDiscard.addEventListener('click', () => {
+    if (picker.value !== 'custom') return;
+    customValues.value = examples.get('custom').join(', ');
+    customValues.removeAttribute('aria-invalid');
+    customValues.focus({ preventScroll: true });
+    customValues.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    updateCustomDraft();
+    customFeedback.textContent = 'Se recuperó la lista aplicada. Se conservan las barras, los contadores y los resultados.';
+  });
   function setCustomEditor(open) {
     customForm.hidden = !open;
     customToggle.setAttribute('aria-expanded', String(open));
@@ -652,6 +730,7 @@ function setupLab() {
     customToggle.hidden = !selected;
     setCustomEditor(selected);
     customValues.value = examples.get('custom').join(', ');
+    updateCustomDraft();
     customValues.removeAttribute('aria-invalid');
     customFeedback.textContent = '';
   }
@@ -672,17 +751,27 @@ function setupLab() {
   const inversionSummary = inversionPanel.querySelector('summary');
   const inversionCount = inversionPanel.querySelector('.lab-inversion-count');
   const inversionList = inversionPanel.querySelector('.lab-inversion-list');
-  function showInversions(values) {
+  const inversionView = inversionPanel.querySelector('#lab-inversion-view');
+  const inversionContext = inversionPanel.querySelector('#lab-inversion-context');
+  function showInversions(values, current = false, finished = false) {
     const pairs = [];
     for (let i = 0; i < values.length; i++) {
       for (let j = i + 1; j < values.length; j++) {
         if (values[i] > values[j]) pairs.push([i, j]);
       }
     }
-    inversionSummary.textContent = 'Ver pares invertidos (' + pairs.length + ')';
-    inversionCount.textContent = pairs.length === 0
-      ? 'No hay pares invertidos. No se necesitan intercambios.'
-      : pairs.length + (pairs.length === 1 ? ' par invertido: 1 intercambio necesario.' : ' pares invertidos: ' + pairs.length + ' intercambios necesarios.');
+    inversionSummary.textContent = (current ? 'Ver pares invertidos actuales (' : 'Ver pares invertidos (') + pairs.length + ')';
+    inversionContext.textContent = current
+      ? 'Posiciones actuales de las barras; se actualizan con cada comparación.'
+      : 'Posiciones de la lista inicial, antes de ordenar.';
+    inversionList.setAttribute('aria-label', 'Pares invertidos de la lista ' + (current ? 'actual' : 'inicial'));
+    inversionCount.textContent = current
+      ? (pairs.length === 0
+        ? (finished ? 'No quedan pares invertidos. La lista está ordenada y la ejecución terminó.' : 'No quedan pares invertidos. La lista está ordenada; aún quedan comparaciones por comprobar.')
+        : pairs.length + (pairs.length === 1 ? ' par invertido: 1 intercambio pendiente.' : ' pares invertidos: ' + pairs.length + ' intercambios pendientes.'))
+      : (pairs.length === 0
+        ? 'No hay pares invertidos. No se necesitan intercambios.'
+        : pairs.length + (pairs.length === 1 ? ' par invertido: 1 intercambio necesario.' : ' pares invertidos: ' + pairs.length + ' intercambios necesarios.'));
     inversionList.replaceChildren(...pairs.map(([i, j]) => {
       const row = document.createElement('li');
       const valuesLabel = document.createElement('strong');
@@ -694,12 +783,19 @@ function setupLab() {
     return pairs.length;
   }
 
+  inversionView.addEventListener('change', () => {
+    const current = inversionView.value === 'current';
+    showInversions(current ? state.values : (examples.get(picker.value) ?? initial), current, !state.end);
+  });
+
   const passDetail = document.querySelector('.lab-pass-detail');
   const passProgress = document.querySelector('#lab-pass-progress');
   const passLog = document.querySelector('#lab-pass-log');
   const finishPass = document.querySelector('#lab-finish-pass');
+  const finishSort = document.querySelector('#lab-finish-sort');
   const swapLabel = count => count + (count === 1 ? ' intercambio' : ' intercambios');
   function recordPass(comparisonCount, swapCount) {
+    state.passRecords.push({ comparisons: comparisonCount, swaps: swapCount });
     const row = document.createElement('li');
     const count = document.createElement('strong');
     count.textContent = comparisonCount + (comparisonCount === 1 ? ' comparación' : ' comparaciones');
@@ -729,8 +825,12 @@ function setupLab() {
   const historyResults = new Map();
   const historyCells = new Map(['full', 'early'].map(key => [key, document.querySelector('#lab-history-' + key)]));
   const historySummary = document.querySelector('#lab-history-summary');
+  const passComparison = historyPanel.querySelector('.lab-pass-comparison');
+  const passComparisonList = document.querySelector('#lab-pass-comparison-list');
   const historyDownload = document.querySelector('#lab-history-download');
   const historyDownloadNote = document.querySelector('#lab-history-download-note');
+  const passDownload = document.querySelector('#lab-pass-download');
+  const passDownloadNote = document.querySelector('#lab-pass-download-note');
   const canDownloadHistory = typeof URL.createObjectURL === 'function';
   historyDownload.addEventListener('click', () => {
     const complete = historyResults.get('full');
@@ -739,25 +839,69 @@ function setupLab() {
     const rows = [['Modo', 'Lista inicial', 'Lista ordenada', 'Comparaciones', 'Intercambios', 'Pasadas'],
       ...[['Completo', complete], ['Optimizado', optimized]].map(([label, result]) =>
         [label, result.initial.join(', '), result.sorted.join(', '), result.comparisons, result.swaps, result.passes])];
+    downloadLabCsv(rows, 'ordenamiento-burbuja-resultados.csv');
+  });
+  passDownload.addEventListener('click', () => {
+    const complete = historyResults.get('full');
+    const optimized = historyResults.get('early');
+    if (!canDownloadHistory || !complete || !optimized) return;
+    const rows = [['Modo', 'Lista inicial', 'Lista ordenada', 'Pasada', 'Estado', 'Comparaciones', 'Intercambios']];
+    for (const [label, result] of [['Completo', complete], ['Optimizado', optimized]]) {
+      for (let i = 0; i < complete.passRecords.length; i++) {
+        const pass = result.passRecords[i];
+        rows.push([label, result.initial.join(', '), result.sorted.join(', '), i + 1,
+          pass ? 'Realizada' : 'No realizada', pass?.comparisons ?? '', pass?.swaps ?? '']);
+      }
+    }
+    downloadLabCsv(rows, 'ordenamiento-burbuja-pasadas.csv');
+  });
+  function downloadLabCsv(rows, filename) {
     // Static labels and validated integer lists only; no user-provided text or network.
     const blob = new Blob(['\ufeff', rows.map(row => row.join(';')).join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'ordenamiento-burbuja-resultados.csv';
+    link.download = filename;
     link.hidden = true;
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-  });
+  }
   function updateHistory() {
     historyPanel.hidden = historyResults.size === 0;
     const complete = historyResults.get('full');
     const optimized = historyResults.get('early');
     const hasBoth = Boolean(complete && optimized);
     historySummary.hidden = !hasBoth;
-    historyDownload.hidden = historyDownloadNote.hidden = !(hasBoth && canDownloadHistory);
+    passComparison.hidden = !hasBoth;
+    if (!hasBoth) {
+      passComparison.open = false;
+      passComparisonList.replaceChildren();
+    } else {
+      passComparisonList.replaceChildren(...complete.passRecords.map((pass, i) => {
+        const item = document.createElement('li');
+        const title = document.createElement('strong');
+        title.textContent = 'Pasada ' + (i + 1);
+        item.append(title);
+        const grid = document.createElement('div');
+        grid.className = 'lab-pass-comparison-grid';
+        for (const [label, record] of [['Completo', pass], ['Optimizado', optimized.passRecords[i]]]) {
+          const cell = document.createElement('div');
+          const modeLabel = document.createElement('b');
+          modeLabel.textContent = label;
+          const numbers = document.createElement('span');
+          numbers.textContent = record
+            ? record.comparisons + (record.comparisons === 1 ? ' comparación' : ' comparaciones') + ' · ' + swapLabel(record.swaps)
+            : 'No realizada';
+          cell.append(modeLabel, numbers);
+          grid.append(cell);
+        }
+        item.append(grid);
+        return item;
+      }));
+    }
+    historyDownload.hidden = historyDownloadNote.hidden = passDownload.hidden = passDownloadNote.hidden = !(hasBoth && canDownloadHistory);
     if (hasBoth) {
       const savings = complete.comparisons - optimized.comparisons;
       const percent = String(Math.round(savings * 10000 / complete.comparisons) / 100).replace('.', ',');
@@ -798,6 +942,31 @@ function setupLab() {
       }
     }
   }
+  const inspector = document.querySelector('.lab-comparison-inspector');
+  const lastPosition = inspector.querySelector('#lab-inspector-last-position');
+  const lastValues = inspector.querySelector('#lab-inspector-last-values');
+  const nextPosition = inspector.querySelector('#lab-inspector-next-position');
+  const nextValues = inspector.querySelector('#lab-inspector-next-values');
+  let lastComparison = null;
+  function updateComparisonInspector() {
+    if (lastComparison) {
+      const { pass, pair, left, right } = lastComparison;
+      lastPosition.textContent = 'Pasada ' + pass + ' · posiciones ' + (pair + 1) + ' y ' + (pair + 2) + '.';
+      const before = left + (left > right ? ' > ' : left === right ? ' = ' : ' < ') + right;
+      const after = left > right ? right + ', ' + left : left + ', ' + right;
+      lastValues.textContent = 'Antes: ' + before + '. Después: ' + after + (left > right ? '. Intercambio.' : '. Sin intercambio.');
+      lastValues.hidden = false;
+    } else {
+      lastPosition.textContent = 'Todavía no comparaste ningún par.';
+      lastValues.textContent = '';
+      lastValues.hidden = true;
+    }
+    nextPosition.textContent = state.end
+      ? 'Pasada ' + (state.passes + 1) + ' · posiciones ' + (state.index + 1) + ' y ' + (state.index + 2) + '.'
+      : 'No quedan comparaciones.';
+    nextValues.textContent = state.end ? state.values[state.index] + ' y ' + state.values[state.index + 1] + '.' : '';
+    nextValues.hidden = !state.end;
+  }
   let state;
   let timer = null;
   function paint(pair, message, result = '') {
@@ -820,10 +989,12 @@ function setupLab() {
     swaps.textContent = String(state.swaps);
     passes.textContent = state.passes + ' de ' + passTotal;
     updatePassProgress();
-    if (!state.end && document.activeElement === finishPass) {
+    updateComparisonInspector();
+    if (inversionView.value === 'current') showInversions(state.values, true, !state.end);
+    if (!state.end && [finishPass, finishSort].includes(document.activeElement)) {
       passDetail.querySelector('summary').focus({ preventScroll: true });
     }
-    finishPass.disabled = !state.end;
+    finishPass.disabled = finishSort.disabled = !state.end;
     explanation.textContent = message;
     if (result) {
       const summary = document.createElement('strong');
@@ -842,9 +1013,10 @@ function setupLab() {
     document.querySelector('#lab-initial-values').textContent = values.join(', ');
     // Every adjacent swap removes exactly one inversion. Calculate the
     // target independently of the animation and of the selected mode.
-    swapTarget.textContent = ' de ' + showInversions(values);
+    swapTarget.textContent = ' de ' + showInversions(values, inversionView.value === 'current');
     state = { values, index: 0, end: values.length - 1, comparisons: 0, swaps: 0,
-      passes: 0, swapsAtPassStart: 0, early: mode.value === 'early', stoppedEarly: false };
+      passes: 0, passRecords: [], swapsAtPassStart: 0, early: mode.value === 'early', stoppedEarly: false };
+    lastComparison = null;
     pause();
     step.disabled = false;
     compareMode.hidden = true;
@@ -859,6 +1031,9 @@ function setupLab() {
     const previousEnd = state.end;
     const previousPassCount = state.passes;
     const previousSwapsAtPassStart = state.swapsAtPassStart;
+    if (state.end) lastComparison = {
+      pass: state.passes + 1, pair, left: state.values[pair], right: state.values[pair + 1]
+    };
     const message = bubbleStep(state);
     if (state.passes > previousPassCount) recordPass(previousEnd, state.swaps - previousSwapsAtPassStart);
     if (!state.end) {
@@ -867,7 +1042,7 @@ function setupLab() {
       step.disabled = true;
       compareMode.textContent = state.early ? 'Probar modo Completo' : 'Probar modo Optimizado';
       compareMode.hidden = false;
-      historyResults.set(state.early ? 'early' : 'full', { comparisons: state.comparisons, swaps: state.swaps, passes: state.passes, initial: (examples.get(picker.value) ?? initial).slice(), sorted: state.values.slice() });
+      historyResults.set(state.early ? 'early' : 'full', { comparisons: state.comparisons, swaps: state.swaps, passes: state.passes, passRecords: state.passRecords.slice(), initial: (examples.get(picker.value) ?? initial).slice(), sorted: state.values.slice() });
       updateHistory();
       const reason = state.swaps === 0
         ? 'No hubo intercambios porque la lista ya estaba ordenada.'
@@ -929,9 +1104,22 @@ function setupLab() {
     restart();
     announce('Lista seleccionada: ' + picker.selectedOptions[0].textContent + '. Contadores en cero.');
   });
+  // These fixed teaching examples use the same explicit list-change path.
+  for (const button of document.querySelectorAll('.lab-preset-load')) {
+    const key = button.dataset.labPreset;
+    if (key !== 'max-first' && key !== 'min-last') continue;
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      picker.value = key;
+      picker.dispatchEvent(new Event('change'));
+      picker.focus({ preventScroll: true });
+      picker.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    });
+  }
   customValues.addEventListener('input', () => {
     customValues.removeAttribute('aria-invalid');
-    customFeedback.textContent = '';
+    const label = updateCustomDraft() ? 'Cambios sin aplicar. Conservas la simulación actual.' : '';
+    if (customFeedback.textContent !== label) customFeedback.textContent = label;
   });
   function applyCustomList() {
     // A local teaching demo: nothing leaves this page. Do not accept
@@ -947,6 +1135,7 @@ function setupLab() {
     const values = raw.split(/[\s,]+/).map(Number);
     examples.set('custom', values);
     customValues.value = values.join(', ');
+    updateCustomDraft();
     customValues.removeAttribute('aria-invalid');
     historyResults.clear();
     restart();
@@ -956,7 +1145,16 @@ function setupLab() {
     run.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     announce('Lista personalizada aplicada: ' + values.join(', ') + '. Contadores en cero.');
   }
-  customForm.querySelector('button').addEventListener('click', applyCustomList);
+  customForm.querySelector('#lab-custom-apply').addEventListener('click', applyCustomList);
+  customForm.querySelector('#lab-custom-random').addEventListener('click', () => {
+    if (picker.value !== 'custom') return;
+    // Propose a list only; applying it is a separate, explicit action.
+    customValues.value = Array.from({ length: initial.length }, () => 1 + Math.floor(Math.random() * 9)).join(', ');
+    customValues.removeAttribute('aria-invalid');
+    customFeedback.textContent = updateCustomDraft()
+      ? 'Lista propuesta. Pulsa «Aplicar lista» para empezar con esos valores.'
+      : 'La lista propuesta coincide con tu lista aplicada.';
+  });
   customValues.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.isComposing) return;
     event.preventDefault();
@@ -993,6 +1191,15 @@ function setupLab() {
     if (state.end) announce(note + ' Ejecución en pausa.');
     else announce(note + ' ' + announcement.textContent);
   });
+  // Use the same single-comparison routine, including early stopping and
+  // per-pass records, rather than estimating totals or using Array.sort.
+  finishSort.addEventListener('click', () => {
+    if (!state.end) return;
+    pause();
+    while (state.end) advance();
+    compareMode.focus({ preventScroll: true });
+    compareMode.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
   function pauseWithReason(reason) {
     if (timer === null) return;
     pause();
@@ -1019,6 +1226,7 @@ function setupLab() {
   document.querySelector('.controls').hidden = false;
   document.querySelector('.lab-stats').hidden = false;
   document.querySelector('.lab-inversion-note').hidden = false;
+  inspector.hidden = false;
   inversionPanel.hidden = false;
   passDetail.hidden = false;
   document.querySelector('.lab-key').hidden = false;
@@ -1033,6 +1241,9 @@ setupLab();
 const scalePanel = document.querySelector('.lab-scale');
 const scaleEditor = scalePanel.querySelector('.lab-scale-calculator');
 const scaleInput = document.getElementById('lab-scale-size');
+const scaleOrder = document.getElementById('lab-scale-order');
+const scaleContext = document.getElementById('lab-scale-context');
+const scaleSwaps = [...scalePanel.querySelectorAll('.lab-scale-swaps')];
 const scaleFeedback = document.getElementById('lab-scale-feedback');
 const scaleValues = [...scalePanel.querySelectorAll('dd strong')];
 const scaleFormula = scalePanel.querySelector('.lab-scale-formula');
@@ -1049,14 +1260,30 @@ function calculateScale() {
   }
   scaleInput.removeAttribute('aria-invalid');
   const full = n * (n - 1) / 2;
-  const early = n - 1;
+  const reverse = scaleOrder.value === 'reverse';
+  const nearly = scaleOrder.value === 'nearly';
+  const early = reverse ? full : nearly ? (n - 1) + (n - 2) : n - 1;
+  const swaps = reverse ? full : nearly ? 1 : 0;
+  scaleContext.textContent = reverse
+    ? 'Lista en orden descendente, con todos los valores distintos: cada pareja está invertida. Ambos modos recorren todas las pasadas.'
+    : nearly ? 'Lista ascendente con los dos últimos valores intercambiados (por ejemplo, 1, 2, 4, 3). Solo hay un par invertido; ambos modos lo corrigen con un intercambio.'
+    : 'Lista en orden ascendente, con todos los valores distintos: ambos modos dejan los datos en su orden inicial, con cero intercambios.';
   scaleValues[0].textContent = groupDigits(full);
   scaleValues[1].textContent = groupDigits(early);
-  scalePanel.toggleAttribute('data-custom-size', n !== 10000);
+  scaleSwaps.forEach(cell => cell.textContent = groupDigits(swaps) + (swaps === 1 ? ' intercambio' : ' intercambios'));
+  scalePanel.toggleAttribute('data-custom-size', n !== 10000 || reverse || nearly);
   scaleSummary.textContent = '¿Y con ' + groupDigits(n) + ' datos?';
-  scaleFormula.textContent = 'Con n = ' + groupDigits(n) + ': Completo = n × (n − 1) / 2. Optimizado: n − 1, porque la lista ya está ordenada. Son cantidades calculadas, no una prueba de velocidad.';
-  scaleFeedback.textContent = 'Con ' + groupDigits(n) + ' datos ordenados, Optimizado evita ' +
-    groupDigits(full - early) + ' comparaciones. Ambos hacen cero intercambios.';
+  scaleFormula.textContent = 'Con n = ' + groupDigits(n) + (reverse
+    ? ': ambos modos hacen n × (n − 1) / 2 comparaciones e intercambios, porque todos los pares están invertidos.'
+    : nearly ? (n === 2
+      ? ': ambos modos hacen una comparación y un intercambio. Solo hay una pasada posible.'
+      : ': Completo = n × (n − 1) / 2. Optimizado = (n − 1) + (n − 2): ordena en la primera pasada y confirma el orden en la segunda.')
+    : ': Completo = n × (n − 1) / 2. Optimizado: n − 1, porque la lista ya está ordenada.') +
+    ' Son cantidades calculadas, no una prueba de velocidad.';
+  scaleFeedback.textContent = reverse
+    ? 'Con ' + groupDigits(n) + ' datos distintos en orden descendente, ambos hacen ' + groupDigits(full) + ' comparaciones e intercambios (sin ahorro).'
+    : nearly ? 'Con ' + groupDigits(n) + ' datos casi ordenados, Optimizado evita ' + groupDigits(full - early) + ' comparaciones. Ambos hacen un intercambio.'
+    : 'Con ' + groupDigits(n) + ' datos ordenados, Optimizado evita ' + groupDigits(full - early) + ' comparaciones. Ambos hacen cero intercambios.';
 }
 document.getElementById('lab-scale-calculate').addEventListener('click', calculateScale);
 scaleInput.addEventListener('keydown', event => {
@@ -1103,13 +1330,34 @@ const pearsonDownload = document.querySelector('.pearson-download');
 if (pearsonDownload && typeof URL.createObjectURL === 'function') {
   pearsonDownload.hidden = false;
   pearsonDownload.addEventListener('click', () => {
-    const rows = [...document.querySelectorAll('#pearson tbody tr')];
+    const rows = [...document.querySelectorAll('.pearson-data tbody tr')];
     const lines = ['X;Y (A);Y (B)', ...rows.map(row => [...row.cells].map(cell => cell.textContent.trim()).join(';'))];
     const blob = new Blob(['\ufeff', lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = 'pearson-anscombe.csv';
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
+}
+
+// Export the same approximate-line residuals shown in the chart and table.
+const residualDownload = document.querySelector('#residual-download');
+if (residualDownload && typeof URL.createObjectURL === 'function') {
+  residualDownload.hidden = document.querySelector('#residual-download-help').hidden = false;
+  residualDownload.addEventListener('click', () => {
+    const rows = [...document.querySelectorAll('.residual-values-scroll tbody tr')];
+    const lines = ['X;Predicción aproximada (3 + 0,5x);Residuo A;Residuo B',
+      ...rows.map(row => [...row.cells].map(cell => cell.textContent.trim().replace('−', '-')).join(';'))];
+    const blob = new Blob(['\ufeff', lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'pearson-residuos-aproximados.csv';
     link.hidden = true;
     document.body.append(link);
     link.click();
@@ -1247,6 +1495,52 @@ if (pearsonSimulator) {
   const chartPanel = document.querySelector('.pearson-charts');
   const chartValues = [...chartPanel.querySelectorAll('.pearson-value')];
   const pairs = [...rows.entries()];
+  const pairDetail = document.querySelector('.pearson-pair-detail');
+  const pairChoice = pairDetail.querySelector('#pair-calculation-x');
+  const pairCards = [...pairDetail.querySelectorAll('.pair-calculation-card')];
+  const pairMeanX = pairs.reduce((sum, [x]) => sum + x, 0) / pairs.length;
+  const pairMeanY = [0, 1].map(i => pairs.reduce((sum, [, y]) => sum + y[i], 0) / pairs.length);
+  const pairNumber = (value, places = 6) => (Math.abs(value) < 0.5 * Math.pow(10, -places) ? 0 : value)
+    .toFixed(places).replace('-', '−').replace('.', ',');
+  function updatePairCalculation() {
+    const x = Number(pairChoice.value);
+    if (!rows.has(x)) return;
+    const dx = x - pairMeanX;
+    pairDetail.querySelector('#pair-mean-x').textContent = pairNumber(pairMeanX, 0);
+    pairDetail.querySelector('#pair-chosen-x').textContent = String(x);
+    pairDetail.querySelector('#pair-dx').textContent = pairNumber(dx, 0);
+    pairDetail.querySelector('#pair-dx2').textContent = pairNumber(dx * dx, 0);
+    pairCards.forEach((card, i) => {
+      const y = rows.get(x)[i];
+      const dy = (y - pairMeanY[i]) / 100;
+      card.querySelector('.pair-y').textContent = pairNumber(y / 100, 2);
+      card.querySelector('.pair-my').textContent = pairNumber(pairMeanY[i] / 100);
+      card.querySelector('.pair-dy').textContent = pairNumber(dy);
+      card.querySelector('.pair-dy2').textContent = pairNumber(dy * dy);
+      card.querySelector('.pair-product').textContent = pairNumber(dx * dy);
+    });
+    pairDetail.querySelector('#pair-calculation-announcement').textContent =
+      'Aportes de x = ' + x + '. A Sxy: ' + pairCards[0].querySelector('.pair-product').textContent +
+      '. B Sxy: ' + pairCards[1].querySelector('.pair-product').textContent + '.';
+  }
+  pairChoice.addEventListener('change', updatePairCalculation);
+  updatePairCalculation();
+  pairDetail.querySelector('.pair-calculation-control').hidden = false;
+  const pairJump = document.getElementById('pearson-pair-jump');
+  const pairJumpX = document.getElementById('pearson-pair-jump-x');
+  const pairExplanation = pairDetail.parentElement.closest('details');
+  pairJump.addEventListener('click', () => {
+    const x = Number(choice.value);
+    if (!rows.has(x)) return;
+    pairChoice.value = String(x);
+    updatePairCalculation();
+    pairExplanation.open = true;
+    pairDetail.open = true;
+    pairChoice.focus({ preventScroll: true });
+    pairChoice.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
+  pairJump.hidden = false;
+
   function calculateCorrelations(data) {
     const meanX = data.reduce((sum, [x]) => sum + x, 0) / data.length;
     return [0, 1].map(i => {
@@ -1263,6 +1557,37 @@ if (pearsonSimulator) {
   const sensitivity = document.querySelector('.pearson-sensitivity');
   const sensitivityChoice = sensitivity.querySelector('#sensitivity-x');
   const sensitivityCards = [...sensitivity.querySelectorAll('.sensitivity-card')];
+  const overview = sensitivity.querySelector('.sensitivity-overview');
+  const overviewJump = sensitivity.querySelector('#sensitivity-overview-jump');
+  const overviewRows = [...overview.querySelectorAll('tbody tr')];
+  const omissionButtons = new Map();
+  overviewRows.forEach(row => {
+    const header = row.cells[0];
+    const x = Number(header.textContent);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sensitivity-row-choice';
+    button.textContent = String(x);
+    button.setAttribute('aria-label', 'Ver omisión de x = ' + x);
+    button.addEventListener('click', () => {
+      sensitivityChoice.value = String(x);
+      updateSensitivity();
+      sensitivityChoice.focus({ preventScroll: true });
+      sensitivityChoice.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    });
+    header.replaceChildren(button);
+    omissionButtons.set(x, { row, button });
+  });
+  overviewJump.addEventListener('click', () => {
+    const selected = omissionButtons.get(Number(sensitivityChoice.value));
+    if (!selected) return;
+    overview.open = true;
+    selected.button.focus({ preventScroll: true });
+    selected.button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
+  overviewJump.hidden = false;
+  overview.querySelector('.sensitivity-static-note').hidden = true;
+  overview.querySelector('.sensitivity-row-hint').hidden = false;
   const formatSensitivity = value => value.toFixed(6).replace('.', ',');
   function updateSensitivity() {
     const x = Number(sensitivityChoice.value);
@@ -1271,6 +1596,15 @@ if (pearsonSimulator) {
     const omitted = calculateCorrelations(subset);
     const changes = omitted.map((value, i) => value - correlations[i]);
     sensitivity.querySelector('#sensitivity-selected').textContent = String(x);
+    omissionButtons.forEach(({ row, button }, value) => {
+      if (value === x) {
+        row.setAttribute('aria-current', 'true');
+        button.setAttribute('aria-current', 'true');
+      } else {
+        row.removeAttribute('aria-current');
+        button.removeAttribute('aria-current');
+      }
+    });
     sensitivityCards.forEach((card, i) => {
       card.querySelector('.sensitivity-original').textContent = formatSensitivity(correlations[i]);
       card.querySelector('.sensitivity-omitted').textContent = formatSensitivity(omitted[i]);
@@ -1284,6 +1618,18 @@ if (pearsonSimulator) {
   sensitivityChoice.addEventListener('change', updateSensitivity);
   updateSensitivity();
   sensitivity.querySelector('.sensitivity-controls').hidden = false;
+  const sensitivityJump = document.getElementById('pearson-sensitivity-jump');
+  const sensitivityJumpX = document.getElementById('pearson-sensitivity-jump-x');
+  sensitivityJump.addEventListener('click', () => {
+    const x = Number(choice.value);
+    if (!rows.has(x)) return;
+    sensitivityChoice.value = String(x);
+    updateSensitivity();
+    sensitivity.open = true;
+    sensitivityChoice.focus({ preventScroll: true });
+    sensitivityChoice.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
+  sensitivityJump.hidden = false;
   function updatePearsonPrecision() {
     const places = Number(precisionControl.value);
     if (!Number.isInteger(places) || places < 2 || places > 6) return;
@@ -1310,6 +1656,8 @@ if (pearsonSimulator) {
   const residualDetails = document.querySelector('.pearson-residual-details');
   const residualSelection = residualDetails.querySelector('.residual-selection');
   const residualSummary = document.getElementById('residual-selected-summary');
+  const residualPicker = residualDetails.querySelector('.residual-picker');
+  const residualChoice = document.getElementById('residual-x');
   const residualChange = document.getElementById('residual-change-x');
   residualChange.addEventListener('click', focusPearsonChoice);
   const residualPlots = [...residualDetails.querySelectorAll('svg')].map(svg => {
@@ -1396,6 +1744,7 @@ if (pearsonSimulator) {
     const predicted = 300 + 50 * x;
     const values = rows.get(x);
     residualSelection.hidden = !selected;
+    residualChoice.value = selected ? String(x) : '';
     residualSummary.textContent = selected
       ? 'x = ' + x + ' · Residuo A: ' + signed(values[0] - predicted) +
         ' · Residuo B: ' + signed(values[1] - predicted) + '. Puntos resaltados en ambas gráficas.'
@@ -1417,6 +1766,8 @@ if (pearsonSimulator) {
     tableReturn.hidden = !selected;
     tableSelectionX.textContent = 'x = ' + x;
     tableJumpX.textContent = 'x = ' + x;
+    sensitivityJumpX.textContent = 'x = ' + x;
+    pairJumpX.textContent = 'x = ' + x;
     syncPearsonExampleShare();
     tableRows.forEach(row => {
       if (selected && Number(row.cells[0].textContent) === x) row.setAttribute('aria-current', 'true');
@@ -1439,6 +1790,17 @@ if (pearsonSimulator) {
   residualDetails.addEventListener('toggle', () => {
     if (residualDetails.open) revealPearsonSelection();
   });
+  // Select the same observed x without returning to the upper simulator.
+  residualChoice.addEventListener('change', () => {
+    const x = Number(residualChoice.value);
+    if (!rows.has(x)) return;
+    choice.value = String(x);
+    fitToggle.checked = true;
+    updatePearsonExample();
+    syncPearsonTableSelection();
+    revealPearsonSelection();
+  });
+  residualPicker.hidden = false;
   choice.addEventListener('change', () => {
     updatePearsonExample();
     syncPearsonTableSelection();
@@ -1448,6 +1810,45 @@ if (pearsonSimulator) {
     syncPearsonTableSelection();
     revealPearsonSelection();
   });
+  // Use the SVG coordinates, rather than the viewport or scroll offset,
+  // so a tap on either graph works at any size and after horizontal panning.
+  // Keep the page and focus where the visitor chose the observation.
+  for (const {points} of plots) {
+    const svg = points[0].ownerSVGElement;
+    svg.classList.add('is-point-picker');
+    function selectedIndex(event) {
+      if (!fitToggle.checked || event.defaultPrevented || event.button !== 0 ||
+          event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const transform = svg.getScreenCTM();
+      if (!transform) return;
+      const position = svg.createSVGPoint();
+      position.x = event.clientX;
+      position.y = event.clientY;
+      const coordinate = position.matrixTransform(transform.inverse());
+      if (coordinate.x < 33 || coordinate.x > 253 || coordinate.y < 23 || coordinate.y > 163) return;
+      return points.reduce((nearest, point, i) =>
+        Math.abs(Number(point.getAttribute('cx')) - coordinate.x) <
+        Math.abs(Number(points[nearest].getAttribute('cx')) - coordinate.x) ? i : nearest, 0);
+    }
+    // Native focus on a tall scrollable region can jump the page on a tap.
+    // Prevent only the synthesized mouse focus; do not cancel touch panning.
+    svg.addEventListener('mousedown', event => {
+      if (selectedIndex(event) === undefined) return;
+      event.preventDefault();
+      svg.closest('.pearson-plot').focus({ preventScroll: true });
+    });
+    svg.addEventListener('click', event => {
+      const index = selectedIndex(event);
+      if (index === undefined) return;
+      const x = [...rows.keys()][index];
+      if (!rows.has(x)) return;
+      choice.value = String(x);
+      updatePearsonExample();
+      syncPearsonTableSelection();
+      revealPearsonSelection();
+    });
+  }
+  document.querySelector('.pearson-tap-hint').hidden = false;
   // Selecting a row is a deliberate navigation to the same simulator.
   // Preserve the header cell's numeric text (including in the CSV).
   tableRows.forEach(row => {
