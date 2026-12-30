@@ -31,8 +31,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css?v=b583ee4a07cf" />
-    <script src="js/main.js?v=972c80f5a1a5" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=296b1589ed21" />
+    <script src="js/main.js?v=5af795544a7b" defer></script>
   </head>
   <body>
     <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -120,17 +120,18 @@
             <div class="lab-custom" id="lab-custom-editor" hidden>
               <label for="lab-custom-values">Escribe tus 8 valores</label>
               <p id="lab-custom-help">Usa números del 1 al 9, separados por comas o espacios. Se permiten repetidos. Aplicar reinicia los contadores y los resultados guardados.</p>
-              <input id="lab-custom-values" type="text" maxlength="48" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="lab-custom-help lab-custom-feedback" value="6, 3, 9, 4, 8, 2, 7, 5">
+              <input id="lab-custom-values" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="lab-custom-help lab-custom-feedback" value="6, 3, 9, 4, 8, 2, 7, 5">
               <div class="lab-custom-actions"><button type="button" id="lab-custom-apply">Aplicar lista</button><button type="button" id="lab-custom-random">Generar lista al azar</button><button type="button" id="lab-custom-discard" hidden>Descartar cambios</button></div>
               <p id="lab-custom-feedback" role="status"></p>
             </div>
             <div class="lab-speed" hidden>
               <label for="lab-speed">Velocidad automática</label>
-              <select id="lab-speed" autocomplete="off">
+              <select id="lab-speed" aria-describedby="lab-speed-help" autocomplete="off">
                 <option value="slow">Lenta</option>
                 <option value="normal" selected>Normal</option>
                 <option value="fast">Rápida</option>
               </select>
+              <p id="lab-speed-help"><strong id="lab-speed-interval">Cada 0,9 s</strong> entre comparaciones automáticas. La primera al iniciar o continuar es inmediata. Es la cadencia de la animación, no mide el rendimiento del algoritmo.</p>
             </div>
             <div class="lab-mode" hidden>
               <label for="lab-mode">Modo de ordenamiento</label>
@@ -163,6 +164,10 @@
               <div><dt>Intercambios</dt><dd><span id="lab-swaps">0</span><span id="lab-swap-target"> de 0</span></dd></div>
               <div><dt>Pasadas</dt><dd id="lab-passes">0 de 7</dd></div>
             </dl>
+            <div class="lab-current-pass" hidden>
+              <p id="lab-current-pass-label">Pasada 1 · 0 de 7 comparaciones</p>
+              <progress id="lab-current-pass-progress" max="7" value="0" aria-labelledby="lab-current-pass-label"></progress>
+            </div>
             <p id="lab-announcement" class="lab-sr" role="status" aria-atomic="true"></p>
             <p id="explanation">Compara dos vecinos. Si el de la izquierda es mayor, intercambia sus posiciones.</p>
             <details class="lab-comparison-inspector" hidden>
@@ -186,6 +191,12 @@
             <details class="lab-inversion-pairs" hidden>
               <summary>Ver pares invertidos</summary>
               <p>Cada intercambio de vecinos elimina exactamente una inversión; los valores iguales no cuentan. Cambia la vista para observar cómo desaparecen los pares invertidos durante el ordenamiento.</p>
+              <div class="lab-inversion-progress" hidden>
+                <h3>Intercambios realizados y pendientes</h3>
+                <p id="lab-inversion-equation"></p>
+                <progress id="lab-inversion-progress" max="1" value="0" aria-label="Proporción de inversiones eliminadas" aria-describedby="lab-inversion-equation lab-inversion-progress-note"></progress>
+                <p id="lab-inversion-progress-note"></p>
+              </div>
               <div class="lab-inversion-view">
                 <label for="lab-inversion-view">Ver pares de la lista</label>
                 <select id="lab-inversion-view" autocomplete="off"><option value="initial" selected>Inicial</option><option value="current">Actual</option></select>
@@ -194,6 +205,16 @@
               <p class="lab-inversion-count"></p>
               <ul class="lab-inversion-list" aria-label="Pares invertidos de la lista inicial"></ul>
               <button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button>
+            </details>
+            <details class="lab-stability">
+              <summary>¿Se conserva el orden de los valores iguales?</summary>
+              <p>El ordenamiento burbuja es estable: solo intercambia vecinos cuando el de la izquierda es mayor. Dos elementos con el mismo valor no intercambian su orden relativo. Por ejemplo, si hay un 4 en la posición 1 y otro en la 2, el primero seguirá antes del segundo al ordenar, aunque ambos cambien de posición.</p>
+              <div class="lab-stability-live" hidden>
+                <p id="lab-stability-status"></p>
+                <p class="lab-stability-help" hidden>Para cada valor, lee las posiciones de origen y las posiciones actuales de izquierda a derecha. Identifican los mismos elementos de la lista inicial, no un nuevo ordenamiento.</p>
+                <ul class="lab-stability-groups" aria-label="Seguimiento de los valores repetidos" hidden></ul>
+                <button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button>
+              </div>
             </details>
             <details class="lab-pass-detail" hidden>
               <summary>Ver detalle por pasada</summary>
@@ -255,19 +276,21 @@
               <p id="lab-scale-context">Si la lista <strong>ya está ordenada</strong>, los dos modos dejan los mismos datos en el mismo orden, con cero intercambios. Lo que cambia es el trabajo que hacen:</p>
               <div class="lab-scale-calculator" hidden>
                 <label for="lab-scale-order">Orden inicial de datos distintos</label>
-                <select id="lab-scale-order" autocomplete="off"><option value="sorted" selected>Ascendente</option><option value="nearly">Casi ascendente: 1 par invertido</option><option value="reverse">Descendente</option></select>
+                <select id="lab-scale-order" autocomplete="off"><option value="sorted" selected>Ascendente</option><option value="nearly">Casi ascendente: 1 par invertido</option><option value="reverse">Descendente</option><option value="max-first">Mayor al inicio</option><option value="min-last">Menor al final</option></select>
                 <label for="lab-scale-size">Cantidad de datos (n)</label>
                 <div class="lab-scale-entry">
-                  <input id="lab-scale-size" inputmode="numeric" type="text" maxlength="7" autocomplete="off" value="10000" aria-describedby="lab-scale-help lab-scale-feedback">
+                  <input id="lab-scale-size" inputmode="numeric" type="text" autocomplete="off" value="10000" aria-describedby="lab-scale-help lab-scale-feedback">
                   <button id="lab-scale-calculate" type="button">Calcular</button>
                 </div>
-                <small id="lab-scale-help">Escribe un entero de 2 a 1 000 000. Pulsa Calcular para aplicar el tamaño y el orden. No se crea una lista real.</small>
+                <small id="lab-scale-help">Escribe un entero de 2 a 1 000 000, con o sin espacios de miles. Pulsa Calcular para aplicar el tamaño y el orden. No se crea una lista real.</small>
                 <p id="lab-scale-feedback" role="status" aria-atomic="true"></p>
               </div>
               <dl>
-                <div><dt>Completo</dt><dd><strong>49 995 000</strong> comparaciones<span class="lab-scale-swaps">0 intercambios</span></dd></div>
-                <div><dt>Optimizado</dt><dd><strong>9 999</strong> comparaciones<span class="lab-scale-swaps">0 intercambios</span></dd></div>
+                <div><dt>Completo</dt><dd><strong>49 995 000</strong> comparaciones<span class="lab-scale-swaps">0 intercambios</span><svg class="lab-scale-bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect class="lab-scale-track" width="100" height="1"/><rect class="lab-scale-fill" id="lab-scale-full-bar" width="100" height="1"/></svg><span class="lab-scale-ratio">100 % del Completo</span></dd></div>
+                <div><dt>Optimizado</dt><dd><strong>9 999</strong> comparaciones<span class="lab-scale-swaps">0 intercambios</span><svg class="lab-scale-bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect class="lab-scale-track" width="100" height="1"/><rect class="lab-scale-fill" id="lab-scale-early-bar" width="0.02" height="1"/></svg><span class="lab-scale-ratio" id="lab-scale-early-ratio">0,02 % del Completo</span></dd></div>
               </dl>
+              <p class="lab-scale-savings" id="lab-scale-savings"><b>49 985 001</b> comparaciones evitadas · <b>99,98 %</b> menos.</p>
+              <p class="lab-scale-bar-note">Las barras usan la misma escala: 100 % son todas las comparaciones del modo Completo. Un porcentaje muy pequeño puede no verse como una barra. Las cantidades son exactas; los porcentajes se redondean hasta 4 decimales.</p>
               <p class="lab-scale-formula">Completo suma 9 999 + 9 998 + … + 1; Optimizado se detiene tras la primera pasada sin intercambios. Son cantidades calculadas, no una prueba de velocidad.</p>
               <button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button>
             </details>
@@ -457,6 +480,16 @@
           <p class="pearson-kicker">LABORATORIO DE ESTADÍSTICA</p>
           <h2 id="pearson-title">Pearson: mismo número, distinta gráfica</h2>
           <p>Ambos ejemplos tienen 11 pares y la misma escala. ¿Cuál se parece más a una recta?</p>
+          <div class="pearson-section-index" hidden>
+            <button type="button" id="pearson-index-toggle" aria-expanded="false" aria-controls="pearson-index-links">Ir a un apartado <span aria-hidden="true">↓</span></button>
+            <div id="pearson-index-links" role="group" aria-label="Apartados de Pearson" hidden>
+              <button type="button" data-pearson-section="pearson-explanation" aria-controls="pearson-explanation">Explicación y cálculo</button>
+              <button type="button" data-pearson-section="pearson-fit-summary" aria-controls="pearson-fit-summary">Rectas y R²</button>
+              <button type="button" data-pearson-section="pearson-sensitivity" aria-controls="pearson-sensitivity">Omitir un dato</button>
+              <button type="button" data-pearson-section="pearson-data" aria-controls="pearson-data">Tabla de los 11 pares</button>
+              <button type="button" data-pearson-section="pearson-residual-details" aria-controls="pearson-residual-details">Gráficas de residuos</button>
+            </div>
+          </div>
           <div class="project-share pearson-share" hidden>
             <button type="button" id="copy-pearson-link">Copiar enlace de Pearson</button>
             <p class="project-share-status" id="pearson-share-status" role="status"></p>
@@ -486,7 +519,7 @@
                 <div><dt>Predicción de la recta</dt><dd id="pearson-predicted">5,00</dd></div>
                 <div><dt>Dato observado A</dt><dd id="pearson-observed-a">4,26</dd><dd class="pearson-residual" id="pearson-residual-a">Residuo: <span id="pearson-residual-value-a">−0,74</span></dd></div>
                 <div><dt>Dato observado B</dt><dd id="pearson-observed-b">3,10</dd><dd class="pearson-residual" id="pearson-residual-b">Residuo: <span id="pearson-residual-value-b">−1,90</span></dd></div>
-              </dl><p id="pearson-residual-insight">En x = 4, A está más cerca de la recta aproximada (distancia vertical: 0,74 frente a 1,90).</p></div>
+              </dl><p id="pearson-residual-insight">En x = 4, A está más cerca de la recta aproximada (distancia vertical: 0,74 frente a 1,90). La recta predice por encima de ambos datos.</p></div>
               <button type="button" id="pearson-table-jump">Ver <span id="pearson-table-jump-x">x = 4</span> en la tabla <span aria-hidden="true">↓</span></button>
               <button type="button" id="pearson-pair-jump" hidden>Ver cálculo del par (<span id="pearson-pair-jump-x">x = 4</span>) <span aria-hidden="true">↓</span></button>
               <button type="button" id="pearson-sensitivity-jump" hidden>Probar sin el punto seleccionado (<span id="pearson-sensitivity-jump-x">x = 4</span>) <span aria-hidden="true">↓</span></button>
@@ -511,9 +544,9 @@
             <figure><figcaption><strong>Ejemplo A</strong> <span>r ≈ <b class="pearson-value">0,816</b></span></figcaption><p class="pearson-plot-hint">Desplaza la gráfica a los lados; con el teclado usa las flechas al enfocarla.</p><div class="pearson-plot" tabindex="0" role="region" aria-label="Gráfica del ejemplo A"><svg viewBox="0 0 274 190" role="img" aria-labelledby="pearson-graph-1" aria-describedby="pearson-graph-1-desc"><title id="pearson-graph-1">Once puntos con una tendencia ascendente aproximadamente lineal.</title><desc id="pearson-graph-1-desc">Ejes: x de 4 a 14, y de 2 a 12. Consulta los pares de datos debajo.</desc><path d="M38 158H248"/><text x="10" y="162">2</text><path d="M38 132H248"/><text x="10" y="136">4</text><path d="M38 106H248"/><text x="10" y="110">6</text><path d="M38 80H248"/><text x="10" y="84">8</text><path d="M38 54H248"/><text x="10" y="58">10</text><path d="M38 28H248"/><text x="10" y="32">12</text><path d="M38 28V158"/><text x="38" y="176" text-anchor="middle">4</text><path d="M80 28V158"/><text x="80" y="176" text-anchor="middle">6</text><path d="M122 28V158"/><text x="122" y="176" text-anchor="middle">8</text><path d="M164 28V158"/><text x="164" y="176" text-anchor="middle">10</text><path d="M206 28V158"/><text x="206" y="176" text-anchor="middle">12</text><path d="M248 28V158"/><text x="248" y="176" text-anchor="middle">14</text><path class="pearson-axis" d="M38 28V158H248"/><text x="38" y="20">Y</text><text x="261" y="154">X</text><path class="pearson-fit-line" d="M38 119L248 54" vector-effect="non-scaling-stroke" aria-hidden="true"/><circle cx="38" cy="128.62" r="4.5"/><circle cx="59" cy="110.16" r="4.5"/><circle cx="80" cy="89.88" r="4.5"/><circle cx="101" cy="121.34" r="4.5"/><circle cx="122" cy="93.65" r="4.5"/><circle cx="143" cy="69.47" r="4.5"/><circle cx="164" cy="79.48" r="4.5"/><circle cx="185" cy="75.71" r="4.5"/><circle cx="206" cy="43.08" r="4.5"/><circle cx="227" cy="85.46" r="4.5"/><circle cx="248" cy="54.52" r="4.5"/></svg></div></figure>
             <figure><figcaption><strong>Ejemplo B</strong> <span>r ≈ <b class="pearson-value">0,816</b></span></figcaption><p class="pearson-plot-hint">Desplaza la gráfica a los lados; con el teclado usa las flechas al enfocarla.</p><div class="pearson-plot" tabindex="0" role="region" aria-label="Gráfica del ejemplo B"><svg viewBox="0 0 274 190" role="img" aria-labelledby="pearson-graph-2" aria-describedby="pearson-graph-2-desc"><title id="pearson-graph-2">Once puntos que dibujan una curva: primero suben y luego bajan.</title><desc id="pearson-graph-2-desc">Ejes: x de 4 a 14, y de 2 a 12. Consulta los pares de datos debajo.</desc><path d="M38 158H248"/><text x="10" y="162">2</text><path d="M38 132H248"/><text x="10" y="136">4</text><path d="M38 106H248"/><text x="10" y="110">6</text><path d="M38 80H248"/><text x="10" y="84">8</text><path d="M38 54H248"/><text x="10" y="58">10</text><path d="M38 28H248"/><text x="10" y="32">12</text><path d="M38 28V158"/><text x="38" y="176" text-anchor="middle">4</text><path d="M80 28V158"/><text x="80" y="176" text-anchor="middle">6</text><path d="M122 28V158"/><text x="122" y="176" text-anchor="middle">8</text><path d="M164 28V158"/><text x="164" y="176" text-anchor="middle">10</text><path d="M206 28V158"/><text x="206" y="176" text-anchor="middle">12</text><path d="M248 28V158"/><text x="248" y="176" text-anchor="middle">14</text><path class="pearson-axis" d="M38 28V158H248"/><text x="38" y="20">Y</text><text x="261" y="154">X</text><path class="pearson-fit-line" d="M38 119L248 54" vector-effect="non-scaling-stroke" aria-hidden="true"/><circle cx="38" cy="143.70" r="4.5"/><circle cx="59" cy="122.38" r="4.5"/><circle cx="80" cy="104.31" r="4.5"/><circle cx="101" cy="89.62" r="4.5"/><circle cx="122" cy="78.18" r="4.5"/><circle cx="143" cy="69.99" r="4.5"/><circle cx="164" cy="65.18" r="4.5"/><circle cx="185" cy="63.62" r="4.5"/><circle cx="206" cy="65.31" r="4.5"/><circle cx="227" cy="70.38" r="4.5"/><circle cx="248" cy="78.70" r="4.5"/></svg></div></figure>
           </div>
-            <p class="pearson-fit-note"><strong>Recta aproximada en ambos: ŷ = 3 + 0,5x.</strong> En B, los puntos de los extremos quedan debajo de la recta punteada y los del centro, encima. La recta no capta esa curva. Por ejemplo, con <strong>x = 10</strong>, la recta estima <strong>y = 8</strong>; los datos muestran 8,04 en A y 9,14 en B.</p>
+            <p class="pearson-fit-note"><strong>Recta aproximada en ambos: ŷ = 3 + 0,5x.</strong> En B, los puntos de los extremos quedan debajo de la recta punteada y los del centro, encima. La recta no capta esa curva. Prueba <strong>x = 7</strong>: antes de mirar los puntos, calcula la predicción. La recta estima <strong>6,50</strong>. A observa 4,82 (residuo −1,68: predicción alta); B observa 7,26 (residuo +0,76: predicción baja). Sus residuos difieren en 2,44, la mayor diferencia entre los 11 pares.</p>
           </div>
-          <details><summary>Ver la explicación</summary>
+          <details id="pearson-explanation"><summary>Ver la explicación</summary>
             <p>A se parece más a una recta; B forma una curva. En ambos, <strong>r</strong> describe la relación lineal en los datos observados, pero no muestra la forma de la nube. Estimar la correlación de una población (<strong>ρ</strong>) o hacer una prueba sobre ella requiere una muestra adecuada y supuestos adicionales.</p>
             <div class="pearson-calculation">
               <h3>¿Son exactamente iguales?</h3>
@@ -555,10 +588,42 @@
                 <p id="pair-calculation-announcement" class="lab-sr" role="status" aria-atomic="true"></p>
                 <p>El producto puede ser positivo, negativo o cero. Sumamos los 11 productos para obtener S<sub>xy</sub>; sumamos los 11 cuadrados de cada variable para obtener S<sub>xx</sub> y S<sub>yy</sub>. Los números se redondean después del cálculo. Elegir otro par no elimina datos ni cambia r.</p>
               </details>
+              <details class="pearson-scale-demo">
+                <summary>¿Cambiar las unidades modifica r?</summary>
+                <p>Multiplicar X o Y por un número positivo, o sumarles una constante, conserva r. Multiplicar solo una variable por un número negativo cambia su signo. Si alguna variable queda constante, r no está definido.</p>
+                <div class="pearson-scale-controls" hidden>
+                  <label for="pearson-scale-choice">Transformación de los 11 pares</label>
+                  <select id="pearson-scale-choice" autocomplete="off">
+                    <option value="original">Sin transformación</option>
+                    <option value="shift">Y + 10</option>
+                    <option value="positive" selected>100 × Y</option>
+                    <option value="reverse">−Y</option>
+                    <option value="both">−X y −Y</option>
+                    <option value="constant">Y = 5 (constante)</option>
+                  </select>
+                </div>
+                <p id="pearson-scale-description">Multiplicar Y por 100 conserva r: las unidades cambian, la relación lineal no.</p>
+                <div class="pearson-calculation-grid">
+                  <section class="pearson-scale-card" aria-label="Transformación del ejemplo A">
+                    <h4>Ejemplo A</h4>
+                    <p>r original: <strong class="pearson-scale-original">0,816421</strong></p>
+                    <p>r transformado: <strong class="pearson-scale-result">0,816421</strong></p>
+                    <p class="pearson-scale-pair">Par original (4; 4,26) → (4; 426,00)</p>
+                  </section>
+                  <section class="pearson-scale-card" aria-label="Transformación del ejemplo B">
+                    <h4>Ejemplo B</h4>
+                    <p>r original: <strong class="pearson-scale-original">0,816237</strong></p>
+                    <p>r transformado: <strong class="pearson-scale-result">0,816237</strong></p>
+                    <p class="pearson-scale-pair">Par original (4; 3,10) → (4; 310,00)</p>
+                  </section>
+                </div>
+                <p>Se recalcula r sobre los 11 pares transformados, no solo sobre el par mostrado. Este experimento no modifica las gráficas, tablas ni los otros cálculos.</p>
+                <p id="pearson-scale-announcement" class="lab-sr" role="status" aria-atomic="true"></p>
+              </details>
             </div>
             <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
           </details>
-          <details class="pearson-fit-summary">
+          <details class="pearson-fit-summary" id="pearson-fit-summary">
             <summary>Ver las rectas calculadas y el R²</summary>
             <p>Las dos regresiones lineales de mínimos cuadrados tienen pendiente b = S<sub>xy</sub>/S<sub>xx</sub> e intercepto a = ȳ − bx̄. Aquí R² = r² porque ambas incluyen intercepto.</p>
             <div class="fit-summary-grid">
@@ -579,11 +644,35 @@
                 <div class="fit-summary-scale" aria-hidden="true"><span>0 %</span><span>100 %</span></div>
               </section>
             </div>
+            <details class="fit-error-detail">
+              <summary>¿Cuánto error queda sin explicar?</summary>
+              <p>Con las rectas exactas de mínimos cuadrados (sin redondearlas), la suma total de cuadrados (SCT) se divide en la parte explicada por la recta (SCR) y la parte residual (SCE): <strong>SCT = SCR + SCE</strong>.</p>
+              <p>R² = SCR / SCT; la fracción sin explicar es 1 − R². La raíz del error cuadrático medio (RMSE), en unidades de Y, es √(SCE / 11).</p>
+              <div class="fit-summary-grid">
+                <section class="fit-summary-card" aria-label="Descomposición del ejemplo A">
+                  <h3>Ejemplo A</h3>
+                  <p>SCT: <strong class="fit-sct">41,272691</strong></p>
+                  <p>SCR: <strong class="fit-scr">27,510001</strong></p>
+                  <p>SCE: <strong class="fit-sce">13,762690</strong></p>
+                  <p>Sin explicar: <strong class="fit-unexplained">33,35 %</strong></p>
+                  <p>RMSE: <strong class="fit-rmse">1,118550</strong></p>
+                </section>
+                <section class="fit-summary-card" aria-label="Descomposición del ejemplo B">
+                  <h3>Ejemplo B</h3>
+                  <p>SCT: <strong class="fit-sct">41,276291</strong></p>
+                  <p>SCR: <strong class="fit-scr">27,500000</strong></p>
+                  <p>SCE: <strong class="fit-sce">13,776291</strong></p>
+                  <p>Sin explicar: <strong class="fit-unexplained">33,38 %</strong></p>
+                  <p>RMSE: <strong class="fit-rmse">1,119102</strong></p>
+                </section>
+              </div>
+              <p>Los dos errores globales son casi iguales, pero sus patrones son distintos. RMSE resume la magnitud de los residuos, no su distribución. Aquí se calcula sobre los 11 datos del ajuste; no es una medida de error en datos nuevos ni la desviación residual que divide por n − 2.</p>
+            </details>
             <p>Las ecuaciones están redondeadas a cuatro decimales. En el simulador y las gráficas de residuos usamos la misma recta aproximada ŷ = 3 + 0,5x para facilitar la comparación.</p>
             <p>Un R² parecido no garantiza un ajuste de la misma calidad en todos los puntos, ni demuestra causalidad. Observa las gráficas y los residuos antes de interpretar el modelo.</p>
             <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
           </details>
-          <details class="pearson-sensitivity">
+          <details class="pearson-sensitivity" id="pearson-sensitivity">
             <summary>¿Qué pasa si omitimos un dato?</summary>
             <p>Explora la sensibilidad de r a una observación. En esta prueba recalculamos las medias y r usando los 10 pares restantes de cada ejemplo. No cambiamos los datos, la recta ni las gráficas originales.</p>
             <div class="sensitivity-controls" hidden>
@@ -615,16 +704,16 @@
               <summary>Comparar las 11 omisiones</summary>
               <p>Compara de una vez el cambio en r al omitir cada uno de los 11 pares, siempre de uno en uno. Un valor positivo aumenta r; uno negativo lo reduce.</p>
               <p class="sensitivity-overview-key"><strong>★ Mayor cambio absoluto:</strong> A: x = 13 (+0,068806). B: x = 14 (+0,074075).</p>
-              <p id="sensitivity-overview-help">Si no caben todas las columnas, desliza a los lados o usa las flechas del teclado en la tabla.</p>
+              <p class="sensitivity-bar-key"><strong>Escala común:</strong> −0,08 ← 0 → +0,08. Cada barra parte del cero central; su longitud representa la magnitud del cambio y su dirección señala si r disminuye o aumenta.</p><p id="sensitivity-overview-help">Si no caben todas las columnas, desliza a los lados o usa las flechas del teclado en la tabla.</p>
               <div class="sensitivity-overview-scroll" role="region" tabindex="0" aria-label="Cambios de r por omisión" aria-describedby="sensitivity-overview-help">
-                <table><caption>Δr = r con 10 pares − r original</caption><thead><tr><th scope="col">x omitido</th><th scope="col">Δr en A</th><th scope="col">Δr en B</th></tr></thead><tbody><tr><th scope="row">4</th><td>−0,065447</td><td>−0,057575</td></tr><tr><th scope="row">5</th><td>−0,019339</td><td>−0,038927</td></tr><tr><th scope="row">6</th><td>+0,026791</td><td>−0,010533</td></tr><tr><th scope="row">7</th><td>+0,010948</td><td>+0,009442</td></tr><tr><th scope="row">8</th><td>−0,001624</td><td>+0,019157</td></tr><tr><th scope="row">9</th><td>+0,019309</td><td>+0,018102</td></tr><tr><th scope="row">10</th><td>−0,001570</td><td>+0,007247</td></tr><tr><th scope="row">11</th><td>−0,003311</td><td>−0,007733</td></tr><tr><th scope="row">12</th><td>−0,000052</td><td>−0,015384</td></tr><tr><th scope="row">13</th><td class="sensitivity-largest">+0,068806 <span aria-label="Mayor cambio absoluto">★</span></td><td>+0,003004</td></tr><tr><th scope="row">14</th><td>−0,040182</td><td class="sensitivity-largest">+0,074075 <span aria-label="Mayor cambio absoluto">★</span></td></tr></tbody></table>
+                <table><caption>Δr = r con 10 pares − r original</caption><thead><tr><th scope="col">x omitido</th><th scope="col">Δr en A</th><th scope="col">Δr en B</th></tr></thead><tbody><tr><th scope="row">4</th><td>−0,065447<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="14.553" y="4" width="65.447" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td>−0,057575<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="22.425" y="4" width="57.575" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr><tr><th scope="row">5</th><td>−0,019339<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="60.661" y="4" width="19.339" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td>−0,038927<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="41.073" y="4" width="38.927" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr><tr><th scope="row">6</th><td>+0,026791<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-positive" x="80.000" y="4" width="26.791" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td>−0,010533<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="69.467" y="4" width="10.533" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr><tr><th scope="row">7</th><td>+0,010948<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-positive" x="80.000" y="4" width="10.948" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td>+0,009442<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-positive" x="80.000" y="4" width="9.442" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr><tr><th scope="row">8</th><td>−0,001624<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="78.376" y="4" width="1.624" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td>+0,019157<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-positive" x="80.000" y="4" width="19.157" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr><tr><th scope="row">9</th><td>+0,019309<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-positive" x="80.000" y="4" width="19.309" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td>+0,018102<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-positive" x="80.000" y="4" width="18.102" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr><tr><th scope="row">10</th><td>−0,001570<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="78.430" y="4" width="1.570" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td>+0,007247<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-positive" x="80.000" y="4" width="7.247" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr><tr><th scope="row">11</th><td>−0,003311<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="76.689" y="4" width="3.311" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td>−0,007733<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="72.267" y="4" width="7.733" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr><tr><th scope="row">12</th><td>−0,000052<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="79.948" y="4" width="0.052" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td>−0,015384<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="64.616" y="4" width="15.384" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr><tr><th scope="row">13</th><td class="sensitivity-largest">+0,068806 <span aria-label="Mayor cambio absoluto">★</span><svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-positive" x="80.000" y="4" width="68.806" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td>+0,003004<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-positive" x="80.000" y="4" width="3.004" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr><tr><th scope="row">14</th><td>−0,040182<svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-negative" x="39.818" y="4" width="40.182" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td><td class="sensitivity-largest">+0,074075 <span aria-label="Mayor cambio absoluto">★</span><svg class="sensitivity-delta-bar" viewBox="0 0 160 16" width="96" height="12" aria-hidden="true" focusable="false"><rect class="sensitivity-bar-track" x="0" y="3" width="160" height="10" rx="2"/><rect class="sensitivity-bar-positive" x="80.000" y="4" width="74.075" height="8" rx="1"/><path class="sensitivity-bar-zero" d="M80 0V16"/></svg></td></tr></tbody></table>
               </div>
               <p>La marca indica sensibilidad, no que el dato sea incorrecto. <span class="sensitivity-static-note">La tabla no cambia el experimento de arriba.</span><span class="sensitivity-row-hint" hidden>Elige cualquier valor de x en la primera columna para ver el cálculo de esa omisión arriba. El borde y el subrayado señalan la omisión actual.</span></p>
             </details>
             <p>Los cambios se calculan antes de redondear a seis decimales. Este es un análisis de sensibilidad, no una justificación para eliminar datos: excluir una observación requiere razones independientes de que mejore r.</p>
             <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
           </details>
-          <details class="pearson-data"><summary>Ver los 11 pares de datos</summary>
+          <details class="pearson-data" id="pearson-data"><summary>Ver los 11 pares de datos</summary>
             <p class="pearson-row-picker-hint" hidden>Elige un valor de X en la tabla para activar la recta y comparar ese punto en ambas gráficas.</p>
             <p class="pearson-table-selected" hidden>Fila seleccionada: <strong id="pearson-table-selected-x">x = 4</strong></p>
             <button type="button" id="pearson-table-return" hidden>Cambiar valor de x <span aria-hidden="true">↑</span></button>
@@ -633,18 +722,33 @@
             <table><caption>Pares de Anscombe I y II</caption><thead><tr><th scope="col">X</th><th scope="col">Y (A)</th><th scope="col">Y (B)</th></tr></thead><tbody><tr><th scope="row">4</th><td>4,26</td><td>3,10</td></tr><tr><th scope="row">5</th><td>5,68</td><td>4,74</td></tr><tr><th scope="row">6</th><td>7,24</td><td>6,13</td></tr><tr><th scope="row">7</th><td>4,82</td><td>7,26</td></tr><tr><th scope="row">8</th><td>6,95</td><td>8,14</td></tr><tr><th scope="row">9</th><td>8,81</td><td>8,77</td></tr><tr><th scope="row">10</th><td>8,04</td><td>9,14</td></tr><tr><th scope="row">11</th><td>8,33</td><td>9,26</td></tr><tr><th scope="row">12</th><td>10,84</td><td>9,13</td></tr><tr><th scope="row">13</th><td>7,58</td><td>8,74</td></tr><tr><th scope="row">14</th><td>9,96</td><td>8,10</td></tr></tbody></table>
             </div>
             <button type="button" class="pearson-download" hidden>Descargar datos CSV</button>
+            <details class="pearson-excel-guide">
+              <summary>Comprobar r en Excel</summary>
+              <p>Usa <code>pearson-anscombe.csv</code> (datos observados, no residuos). Sin descarga, puedes copiar los 11 pares de la tabla.</p>
+              <ol>
+                <li>En Excel de escritorio, importa desde Datos → Desde texto/CSV. Elige punto y coma (<code>;</code>) como delimitador.</li>
+                <li>Si los decimales con coma aparecen como texto, usa Power Query → Tipo de datos → Usar configuración regional → Número decimal, Español (España). Carga los datos en A1:C12 y revisa los encabezados X, Y (A), Y (B). <code>=CONTAR(A2:C12)</code> debe dar 33.</li>
+                <li>En celdas vacías, escribe estas fórmulas (Excel en español con punto y coma como separador de argumentos):</li>
+              </ol>
+              <div class="pearson-excel-results">
+                <section aria-label="Fórmula de Pearson para A"><h4>Ejemplo A</h4><code>=COEF.DE.CORREL(A2:A12;B2:B12)</code><p>r ≈ <strong>0,816421</strong></p></section>
+                <section aria-label="Fórmula de Pearson para B"><h4>Ejemplo B</h4><code>=COEF.DE.CORREL(A2:A12;C2:C12)</code><p>r ≈ <strong>0,816237</strong></p></section>
+              </div>
+              <p>Configura seis decimales para distinguirlos. Comprueba que todos los datos sean números: Excel puede omitir los textos al calcular r.</p>
+            </details>
             <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
           </details>
-          <details class="pearson-residual-details"><summary>Ver gráficas de residuos</summary>
+          <details class="pearson-residual-details" id="pearson-residual-details"><summary>Ver gráficas de residuos</summary>
             <p>Restamos la predicción aproximada (3 + 0,5x) a cada dato observado. La línea de cero corresponde a una predicción exacta; arriba, el dato es mayor que la predicción; abajo, menor.</p>
             <div class="residual-picker" hidden>
               <label for="residual-x">Valor de x en residuos</label>
               <select id="residual-x" autocomplete="off" aria-describedby="residual-picker-help"><option value="" selected disabled>—</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option></select>
-              <p id="residual-picker-help">Elige un valor para resaltarlo en ambas gráficas y activar la recta de ajuste del simulador.</p>
+              <p id="residual-picker-help">Elige un valor o toca su posición en cualquiera de las gráficas para resaltarlo en ambas y activar la recta de ajuste del simulador.</p>
             </div>
             <div class="residual-selection" hidden>
               <p id="residual-selected-summary" role="status" aria-atomic="true"></p>
               <button type="button" id="residual-change-x">Cambiar x en el simulador ↑</button>
+              <button type="button" id="residual-table-jump">Ver <span id="residual-table-jump-x">x = 4</span> en la tabla de residuos <span aria-hidden="true">↓</span></button>
             </div>
             <div class="residual-charts">
               <figure><figcaption><strong>Ejemplo A</strong></figcaption>
@@ -666,6 +770,7 @@
             <div class="residual-values-scroll" tabindex="0" role="region" aria-label="Tabla de residuos" aria-describedby="residual-values-help">
               <table><caption>Predicción aproximada y residuos para cada x</caption><thead><tr><th scope="col">X</th><th scope="col">Predicción</th><th scope="col">Residuo A</th><th scope="col">Residuo B</th></tr></thead><tbody><tr><th scope="row">4</th><td>5,00</td><td>−0,74</td><td>−1,90</td></tr><tr><th scope="row">5</th><td>5,50</td><td>0,18</td><td>−0,76</td></tr><tr><th scope="row">6</th><td>6,00</td><td>1,24</td><td>0,13</td></tr><tr><th scope="row">7</th><td>6,50</td><td>−1,68</td><td>0,76</td></tr><tr><th scope="row">8</th><td>7,00</td><td>−0,05</td><td>1,14</td></tr><tr><th scope="row">9</th><td>7,50</td><td>1,31</td><td>1,27</td></tr><tr><th scope="row">10</th><td>8,00</td><td>0,04</td><td>1,14</td></tr><tr><th scope="row">11</th><td>8,50</td><td>−0,17</td><td>0,76</td></tr><tr><th scope="row">12</th><td>9,00</td><td>1,84</td><td>0,13</td></tr><tr><th scope="row">13</th><td>9,50</td><td>−1,92</td><td>−0,76</td></tr><tr><th scope="row">14</th><td>10,00</td><td>−0,04</td><td>−1,90</td></tr></tbody></table>
             </div>
+            <button type="button" id="residual-table-return" hidden>Cambiar x en residuos <span aria-hidden="true">↑</span></button>
             <button type="button" id="residual-download" hidden aria-describedby="residual-download-help">Descargar residuos CSV</button>
             <p id="residual-download-help" hidden>Incluye los 11 valores de x, la predicción 3 + 0,5x y ambos residuos. El CSV original de los datos observados sigue disponible por separado.</p>
             <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
@@ -854,12 +959,13 @@
                 <li hidden><button type="button" data-review-field="mensaje">Revisar mensaje</button></li>
               </ul>
             </div>
-            <button class="button primary" type="submit" aria-describedby="contact-result-note">
-              <span>Enviar mensaje</span><svg class="icon"><use href="#diagonal" /></svg>
-            </button>
-            <p class="form-help">
-              Si prefieres, puedes escribirme directamente por correo.
-            </p>
+            <div class="contact-submit-choices">
+              <button class="button primary" type="submit" aria-describedby="contact-result-note">
+                <span>Enviar mensaje</span><svg class="icon"><use href="#diagonal" /></svg>
+              </button>
+              <a class="button contact-email-alternative" href="mailto:paulo.escobar.dev@gmail.com" aria-describedby="contact-alternative-note">Escribir por correo</a>
+            </div>
+            <p class="form-help" id="contact-alternative-note">La opción por correo abre tu aplicación de correo, sin enviar el formulario.</p>
           </form>
         </div>
       </section>

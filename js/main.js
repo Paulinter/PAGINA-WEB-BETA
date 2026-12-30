@@ -187,23 +187,70 @@ function canFocusCopyFallback(button) {
 }
 let selectedFilter;
 let copyRequest = 0;
+// The clipboard belongs to the whole page, not to an individual lab.
+let portfolioCopyPending = null;
+const filterLabels = {all: 'Todos', web: 'Desarrollo web', learning: 'En aprendizaje'};
+const portfolioCopyControls = [
+  ['#copy-project-filter', '#project-share-status'],
+  ['#copy-project-card', '#dialog-share-status'],
+  ['.copy-email', '.copy-feedback'],
+  ['#copy-pearson-link', '#pearson-share-status'],
+  ['#copy-pearson-example', '#pearson-example-status'],
+].map(([button, feedback]) => ({
+  button: document.querySelector(button), feedback: document.querySelector(feedback)
+})).filter(control => control.button && control.feedback);
+function beginPortfolioCopy(button, label) {
+  if (portfolioCopyPending) return false;
+  portfolioCopyPending = {button, label};
+  for (const control of portfolioCopyControls) {
+    control.button.setAttribute('aria-disabled', 'true');
+    if (control.button === button) control.button.setAttribute('aria-busy', 'true');
+    control.feedback.textContent = 'Copiando ' + label + '…';
+  }
+  return true;
+}
+function endPortfolioCopy() {
+  portfolioCopyPending = null;
+  for (const {button, feedback} of portfolioCopyControls) {
+    button.removeAttribute('aria-disabled');
+    button.removeAttribute('aria-busy');
+    feedback.textContent = '';
+  }
+}
+function reportOldProjectCopy(label) {
+  const message = 'Se copió ' + label + ', no el enlace actual.';
+  (dialog.open ? dialogShareStatus : filterCopyStatus).textContent = message;
+}
 filterCopy.addEventListener('click', async () => {
+  if (portfolioCopyPending) return;
   const request = ++copyRequest;
+  const label = 'el filtro «' + filterLabels[selectedFilter] + '»';
   const url = new URL('https://pagina-web-beta.onrender.com/#proyectos');
   if (selectedFilter !== 'all') url.searchParams.set('filtro', selectedFilter);
-  filterCopyStatus.textContent = '';
+  if (!beginPortfolioCopy(filterCopy, label)) return;
+  let copied = false;
   try {
     await navigator.clipboard.writeText(url.href);
-    if (request !== copyRequest) return;
+    copied = true;
+  } catch {
+    // Offer a manual alternative only if the original filter is still selected.
+  } finally {
+    endPortfolioCopy();
+  }
+  if (request !== copyRequest) {
+    if (copied) reportOldProjectCopy(label);
+    return;
+  }
+  if (copied) {
     if (document.activeElement === filterUrl) filterCopy.focus({ preventScroll: true });
     filterManual.hidden = true;
     filterCopyStatus.textContent = 'Enlace copiado.';
-  } catch {
-    if (request !== copyRequest) return;
+    if (dialog.open) reportOldProjectCopy(label);
+  } else {
     filterUrl.value = url.href;
     filterManual.hidden = false;
     filterCopyStatus.textContent = 'Copia el enlace manualmente.';
-    if (canFocusCopyFallback(filterCopy)) {
+    if (canFocusCopyFallback(filterCopy) && !dialog.open) {
       filterUrl.focus();
       filterUrl.select();
     }
@@ -233,7 +280,7 @@ function renderProjectFilter(value) {
     copyRequest++;
     if (document.activeElement === filterUrl) filterCopy.focus();
     filterManual.hidden = true;
-    filterCopyStatus.textContent = '';
+    if (!portfolioCopyPending) filterCopyStatus.textContent = '';
   }
   filters.forEach((button) => {
     const active = button.dataset.filter === value;
@@ -363,7 +410,7 @@ const dialogShareOpenPublic = dialog.querySelector('#dialog-share-open-public');
 let dialogShareGeneration = 0;
 function resetDialogShare() {
   dialogShareGeneration++;
-  dialogShareStatus.textContent = '';
+  if (!portfolioCopyPending) dialogShareStatus.textContent = '';
   dialogShareManual.hidden = true;
   dialogShareUrl.value = '';
   dialogShareOpenPublic.hidden = true;
@@ -373,7 +420,8 @@ dialogShareUrl.addEventListener('focus', () => dialogShareUrl.select());
 dialogShareUrl.addEventListener('click', () => dialogShareUrl.select());
 dialogShareButton.addEventListener('click', async () => {
   const card = dialogTrigger?.closest('.project-card');
-  if (!dialog.open || !card?.id) return;
+  if (!dialog.open || !card?.id || portfolioCopyPending) return;
+  const label = 'el proyecto «' + document.querySelector('#dialog-title').textContent + '»';
   const request = ++dialogShareGeneration;
   const address = 'https://pagina-web-beta.onrender.com/#' + card.id;
   function manual(message) {
@@ -391,13 +439,25 @@ dialogShareButton.addEventListener('click', async () => {
     manual('Copia local: el enlace lleva a la tarjeta del proyecto en el portafolio publicado. Cópialo o abre la tarjeta directamente.');
     return;
   }
+  if (!beginPortfolioCopy(dialogShareButton, label)) return;
+  let copied = false;
   try {
     await navigator.clipboard.writeText(address);
-    if (request !== dialogShareGeneration || !dialog.open) return;
+    copied = true;
+  } catch {
+    // Don't reopen a manual fallback for a card the visitor already left.
+  } finally {
+    endPortfolioCopy();
+  }
+  if (request !== dialogShareGeneration || !dialog.open) {
+    if (copied) reportOldProjectCopy(label);
+    return;
+  }
+  if (copied) {
     if (document.activeElement === dialogShareUrl) dialogShareButton.focus({ preventScroll: true });
     dialogShareManual.hidden = true;
     dialogShareStatus.textContent = 'Enlace al proyecto copiado.';
-  } catch {
+  } else {
     manual('No se pudo copiar automáticamente. Copia el enlace manualmente.');
   }
 });
@@ -502,20 +562,24 @@ const copyFeedback = document.querySelector('.copy-feedback');
 const copyManual = document.querySelector('.copy-manual');
 const copyValue = document.querySelector('#copy-value');
 const contactAddress = document.querySelector('.contact-address');
-let emailCopyRequest = 0;
 copyButton.hidden = false;
 copyButton.addEventListener('click', async () => {
-  const request = ++emailCopyRequest;
+  if (!beginPortfolioCopy(copyButton, 'el correo de contacto')) return;
   const email = contactAddress.textContent.trim();
-  copyFeedback.textContent = '';
+  let copied = false;
   try {
     await navigator.clipboard.writeText(email);
-    if (request !== emailCopyRequest) return;
+    copied = true;
+  } catch {
+    // The readonly field is available when clipboard permission is denied.
+  } finally {
+    endPortfolioCopy();
+  }
+  if (copied) {
     if (copyManual.contains(document.activeElement)) copyButton.focus({ preventScroll: true });
     copyManual.hidden = true;
     copyFeedback.textContent = 'Correo copiado.';
-  } catch {
-    if (request !== emailCopyRequest) return;
+  } else {
     copyValue.value = email;
     copyManual.hidden = false;
     copyFeedback.textContent = 'La copia automática no está disponible. Copia el correo manualmente.';
@@ -545,7 +609,8 @@ function updateMessageCount() {
   const state = count > maxMessage ? 'over' : count === maxMessage ? 'at' : '';
   messageCount.textContent = count;
   remainingCount.textContent = maxMessage;
-  overLimitNote.textContent = state === 'over' ? ' Reduce el mensaje.' : '';
+  const excess = count - maxMessage;
+  overLimitNote.textContent = state === 'over' ? ' Reduce el mensaje en ' + excess + (excess === 1 ? ' carácter.' : ' caracteres.') : '';
   messageLimit.classList.toggle('at-limit', state !== '');
   messageLimit.classList.toggle('over-limit', state === 'over');
   messageField.setCustomValidity(state === 'over'
@@ -556,12 +621,24 @@ function updateMessageCount() {
     messageLimitState = state;
   }
 }
-messageField.addEventListener('input', updateMessageCount);
 window.addEventListener('pageshow', updateMessageCount);
 updateMessageCount();
 
 // Keep explanations in Spanish and attached to each field after a submit attempt.
 const validatedFields = ['nombre', 'email', 'mensaje'].map(id => form.elements[id]);
+const identityLimits = new Map(validatedFields.slice(0, 2).map(field => [field, field.maxLength]));
+function refreshContactIdentityLength(field) {
+  const max = identityLimits.get(field);
+  const excess = field.value.length - max;
+  const noun = field.id === 'nombre' ? 'nombre' : 'correo';
+  field.setCustomValidity(excess > 0
+    ? 'El ' + noun + ' supera el máximo de ' + max + ' caracteres por ' + excess + (excess === 1 ? ' carácter. Corrígelo sin perder el texto.' : ' caracteres. Corrígelo sin perder el texto.')
+    : '');
+  return excess > 0;
+}
+function refreshContactIdentityLengths() {
+  identityLimits.forEach((max, field) => refreshContactIdentityLength(field));
+}
 const fieldDescriptions = new Map(validatedFields.map(field => [field, field.getAttribute('aria-describedby') || '']));
 let contactValidationAttempted = false;
 const contactSummary = form.querySelector('.contact-error-summary');
@@ -590,9 +667,9 @@ function contactError(field) {
   if (v.valid) return '';
   const id = field.id;
   if (v.valueMissing) return {nombre: 'Escribe tu nombre.', email: 'Escribe tu correo.', mensaje: 'Escribe tu mensaje.'}[id];
+  if (v.customError) return field.validationMessage;
   if (id === 'nombre') return 'Escribe un nombre que no sea solo espacios (máximo 100 caracteres).';
   if (id === 'email') return 'Escribe un correo válido, como hola@ejemplo.com.';
-  if (v.customError) return field.validationMessage;
   return 'Revisa el mensaje. Máximo 4000 caracteres contando los saltos de línea.';
 }
 function updateContactError(field) {
@@ -615,19 +692,24 @@ function updateContactErrors() {
   updateContactSummary();
 }
 validatedFields.forEach(field => {
-  field.addEventListener('input', () => {
-    if (contactValidationAttempted) { updateContactError(field); updateContactSummary(); }
-  });
-  field.addEventListener('change', () => {
-    if (contactValidationAttempted) {
-      if (field === messageField) updateMessageCount();
-      updateContactError(field);
-      updateContactSummary();
-    }
-  });
+  function refreshField() {
+    const lengthField = identityLimits.has(field);
+    const previousLengthError = lengthField && field.validity.customError;
+    const lengthExceeded = lengthField && refreshContactIdentityLength(field);
+    if (field === messageField) updateMessageCount();
+    // Show exact length errors while editing, even before the first submit.
+    if (contactValidationAttempted || previousLengthError || lengthExceeded) updateContactError(field);
+    if (contactValidationAttempted) updateContactSummary();
+  }
+  field.addEventListener('input', refreshField);
+  field.addEventListener('change', refreshField);
 });
 window.addEventListener('pageshow', () => {
+  refreshContactIdentityLengths();
   if (contactValidationAttempted) updateContactErrors();
+  else identityLimits.forEach((max, field) => {
+    if (field.validity.customError || field.hasAttribute('aria-invalid')) updateContactError(field);
+  });
 });
 
 function resetSubmit() {
@@ -638,6 +720,7 @@ function resetSubmit() {
 // Refresh the current message before validating ALL fields. This also handles
 // restored/autofilled text that changes without an input event.
 form.addEventListener('submit', (event) => {
+  refreshContactIdentityLengths();
   updateMessageCount();
   contactValidationAttempted = true;
   updateContactErrors();
@@ -658,6 +741,11 @@ form.addEventListener('submit', (event) => {
 // Defer native validation only once the submit listener is installed, so a
 // stale custom error cannot prevent the listener from refreshing the message.
 form.noValidate = true;
+// Validate every complete field rather than accepting a truncated paste.
+// Keep native maxlength in the HTML when scripting is unavailable.
+identityLimits.forEach((max, field) => field.removeAttribute('maxlength'));
+messageField.removeAttribute('maxlength');
+refreshContactIdentityLengths();
 window.addEventListener('pageshow', resetSubmit);
 document.querySelector('#year').textContent = new Date().getFullYear();
 
@@ -672,6 +760,8 @@ function bubbleStep(state) {
     state.swaps++;
     values[index] = right;
     values[index + 1] = left;
+    // The original identities move with the values, not the bar positions.
+    [state.origins[index], state.origins[index + 1]] = [state.origins[index + 1], state.origins[index]];
   }
   state.index++;
   if (state.index === end) {
@@ -737,7 +827,11 @@ function setupLab() {
   const speed = document.querySelector('#lab-speed');
   const mode = document.querySelector('#lab-mode');
   const intervals = new Map([['slow', 1500], ['normal', 900], ['fast', 450]]);
-  const startTimer = () => setInterval(advance, intervals.get(speed.value) ?? 900);
+  const speedIntervalLabel = document.querySelector('#lab-speed-interval');
+  const selectedInterval = () => intervals.get(speed.value) ?? 900;
+  const intervalText = () => 'Cada ' + String(selectedInterval() / 1000).replace('.', ',') + ' s';
+  const startTimer = () => setInterval(advance, selectedInterval());
+  speedIntervalLabel.textContent = intervalText();
   const explanation = document.querySelector('#explanation');
   const announcement = document.querySelector('#lab-announcement');
   const announce = message => { announcement.textContent = message; };
@@ -753,13 +847,35 @@ function setupLab() {
   const inversionList = inversionPanel.querySelector('.lab-inversion-list');
   const inversionView = inversionPanel.querySelector('#lab-inversion-view');
   const inversionContext = inversionPanel.querySelector('#lab-inversion-context');
-  function showInversions(values, current = false, finished = false) {
+  const inversionProgress = document.querySelector('.lab-inversion-progress');
+  const inversionEquation = document.querySelector('#lab-inversion-equation');
+  const inversionMeter = document.querySelector('#lab-inversion-progress');
+  const inversionNote = document.querySelector('#lab-inversion-progress-note');
+  function invertedPairs(values) {
     const pairs = [];
     for (let i = 0; i < values.length; i++) {
       for (let j = i + 1; j < values.length; j++) {
         if (values[i] > values[j]) pairs.push([i, j]);
       }
     }
+    return pairs;
+  }
+  function showInversionProgress() {
+    const remaining = invertedPairs(state.values).length;
+    const initialCount = state.initialInversions;
+    inversionEquation.textContent = state.swaps + ' realizados + ' + remaining + ' pendientes = ' + initialCount + ' iniciales.';
+    inversionMeter.max = Math.max(1, initialCount);
+    inversionMeter.value = initialCount ? state.swaps : 1;
+    inversionNote.textContent = !initialCount
+      ? 'No había inversiones desde el inicio. Esto no evita todas las comparaciones.'
+      : remaining
+        ? 'Cada intercambio elimina una inversión. Las comparaciones sin intercambio no cambian esta barra.'
+        : state.end
+          ? 'No quedan inversiones, pero todavía se deben comprobar comparaciones.'
+          : 'Todas las inversiones se eliminaron. La ejecución terminó.';
+  }
+  function showInversions(values, current = false, finished = false) {
+    const pairs = invertedPairs(values);
     inversionSummary.textContent = (current ? 'Ver pares invertidos actuales (' : 'Ver pares invertidos (') + pairs.length + ')';
     inversionContext.textContent = current
       ? 'Posiciones actuales de las barras; se actualizan con cada comparación.'
@@ -790,6 +906,9 @@ function setupLab() {
 
   const passDetail = document.querySelector('.lab-pass-detail');
   const passProgress = document.querySelector('#lab-pass-progress');
+  const currentPassCard = document.querySelector('.lab-current-pass');
+  const currentPassLabel = document.querySelector('#lab-current-pass-label');
+  const currentPassProgress = document.querySelector('#lab-current-pass-progress');
   const passLog = document.querySelector('#lab-pass-log');
   const finishPass = document.querySelector('#lab-finish-pass');
   const finishSort = document.querySelector('#lab-finish-sort');
@@ -807,6 +926,15 @@ function setupLab() {
       ? 'Pasada ' + (state.passes + 1) + ' en curso: ' + state.index + ' de ' + state.end +
         ' comparaciones · ' + swapLabel(state.swaps - state.swapsAtPassStart) + '.'
       : (state.stoppedEarly ? 'Finalizó antes de tiempo: última pasada sin intercambios.' : 'Se completaron las ' + passTotal + ' pasadas.');
+    // Measure only the current pass, not a predicted total for Optimizado.
+    // At completion the last actual pass remains full, even after an early stop.
+    const limit = state.end || state.passRecords.at(-1)?.comparisons || 1;
+    const done = state.end ? state.index : limit;
+    currentPassProgress.max = limit;
+    currentPassProgress.value = done;
+    currentPassLabel.textContent = (state.end ? 'Pasada ' + (state.passes + 1) : 'Última pasada ' + state.passes) +
+      ' · ' + done + ' de ' + limit + (limit === 1 ? ' comparación' : ' comparaciones') +
+      (!state.end ? ' · Terminó' + (state.stoppedEarly ? ' antes de tiempo' : '') : '');
   }
   const run = document.querySelector('#run');
   const runLabel = run.querySelector('.run-label');
@@ -967,6 +1095,41 @@ function setupLab() {
     nextValues.textContent = state.end ? state.values[state.index] + ' y ' + state.values[state.index + 1] + '.' : '';
     nextValues.hidden = !state.end;
   }
+  const stabilityLive = document.querySelector('.lab-stability-live');
+  const stabilityStatus = document.querySelector('#lab-stability-status');
+  const stabilityHelp = stabilityLive.querySelector('.lab-stability-help');
+  const stabilityGroups = stabilityLive.querySelector('.lab-stability-groups');
+  function showStability() {
+    const groups = new Map();
+    state.values.forEach((value, i) => {
+      if (!groups.has(value)) groups.set(value, []);
+      groups.get(value).push({ origin: state.origins[i], position: i + 1 });
+    });
+    const repeated = [...groups].filter(([, items]) => items.length > 1).sort(([a], [b]) => a - b);
+    stabilityGroups.replaceChildren();
+    stabilityGroups.hidden = stabilityHelp.hidden = !repeated.length;
+    if (!repeated.length) {
+      stabilityStatus.textContent = 'Esta lista no tiene valores repetidos. Elige «Con repetidos» o una lista personalizada para ver el seguimiento.';
+      return;
+    }
+    const stable = repeated.every(([, items]) => items.every((item, i) => !i || items[i - 1].origin < item.origin));
+    stabilityStatus.textContent = stable
+      ? 'Los valores iguales conservan su orden relativo ' + (state.end ? 'hasta este paso.' : 'en la lista ordenada.')
+      : 'El orden relativo cambió.';
+    for (const [value, items] of repeated) {
+      const card = document.createElement('li');
+      const heading = document.createElement('strong');
+      heading.textContent = 'Valor ' + value;
+      const original = document.createElement('p');
+      original.className = 'lab-stability-origin';
+      original.textContent = 'Origen: ' + items.map(item => item.origin).join(', ');
+      const current = document.createElement('p');
+      current.className = 'lab-stability-current';
+      current.textContent = 'Ahora: ' + items.map(item => item.position).join(', ');
+      card.append(heading, original, current);
+      stabilityGroups.append(card);
+    }
+  }
   let state;
   let timer = null;
   function paint(pair, message, result = '') {
@@ -990,6 +1153,8 @@ function setupLab() {
     passes.textContent = state.passes + ' de ' + passTotal;
     updatePassProgress();
     updateComparisonInspector();
+    showStability();
+    showInversionProgress();
     if (inversionView.value === 'current') showInversions(state.values, true, !state.end);
     if (!state.end && [finishPass, finishSort].includes(document.activeElement)) {
       passDetail.querySelector('summary').focus({ preventScroll: true });
@@ -1013,8 +1178,9 @@ function setupLab() {
     document.querySelector('#lab-initial-values').textContent = values.join(', ');
     // Every adjacent swap removes exactly one inversion. Calculate the
     // target independently of the animation and of the selected mode.
-    swapTarget.textContent = ' de ' + showInversions(values, inversionView.value === 'current');
-    state = { values, index: 0, end: values.length - 1, comparisons: 0, swaps: 0,
+    const initialInversions = showInversions(values, inversionView.value === 'current');
+    swapTarget.textContent = ' de ' + initialInversions;
+    state = { values, initialInversions, origins: values.map((_, i) => i + 1), index: 0, end: values.length - 1, comparisons: 0, swaps: 0,
       passes: 0, passRecords: [], swapsAtPassStart: 0, early: mode.value === 'early', stoppedEarly: false };
     lastComparison = null;
     pause();
@@ -1090,6 +1256,8 @@ function setupLab() {
     advance();
   });
   speed.addEventListener('change', () => {
+    speedIntervalLabel.textContent = intervalText();
+    announce(intervalText() + ' entre comparaciones automáticas.');
     if (timer === null) return;
     clearInterval(timer);
     timer = startTimer();
@@ -1128,7 +1296,11 @@ function setupLab() {
     const raw = customValues.value.trim();
     if (raw.length > 48 || !/^[1-9](?:(?:\s*,\s*|\s+)[1-9]){7}$/.test(raw)) {
       customValues.setAttribute('aria-invalid', 'true');
-      customFeedback.textContent = 'Escribe exactamente 8 números del 1 al 9, separados por comas o espacios.';
+      // Keep the rejected input visible; a pasted ninth value must never
+      // disappear at the old native maxlength and reset the simulation.
+      customFeedback.textContent = raw.length > 48
+        ? 'La lista es demasiado larga. Escribe exactamente 8 números del 1 al 9, con menos espacios. Se conserva la simulación actual.'
+        : 'Escribe exactamente 8 números del 1 al 9, separados por comas o espacios. Se conserva la simulación actual.';
       customValues.focus();
       return;
     }
@@ -1225,9 +1397,12 @@ function setupLab() {
   restart();
   document.querySelector('.controls').hidden = false;
   document.querySelector('.lab-stats').hidden = false;
+  currentPassCard.hidden = false;
   document.querySelector('.lab-inversion-note').hidden = false;
   inspector.hidden = false;
+  stabilityLive.hidden = false;
   inversionPanel.hidden = false;
+  inversionProgress.hidden = false;
   passDetail.hidden = false;
   document.querySelector('.lab-key').hidden = false;
   document.querySelector('.lab-example').hidden = false;
@@ -1250,9 +1425,12 @@ const scaleFormula = scalePanel.querySelector('.lab-scale-formula');
 const scaleSummary = scalePanel.querySelector('summary');
 const groupDigits = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 function calculateScale() {
+  // Validate the entire pasted value, not a silently truncated prefix.
+  // Allow the same thousands grouping displayed by the calculator.
   const value = scaleInput.value.trim();
-  const n = Number(value);
-  if (!/^\d{1,7}$/.test(value) || !Number.isSafeInteger(n) || n < 2 || n > 1000000) {
+  const valid = /^\d{1,7}$/.test(value) || /^\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,2}$/.test(value);
+  const n = valid ? Number(value.replace(/[ \u00a0\u202f]/g, '')) : NaN;
+  if (!Number.isSafeInteger(n) || n < 2 || n > 1000000) {
     scaleInput.setAttribute('aria-invalid', 'true');
     scaleFeedback.textContent = 'Escribe un entero de 2 a 1 000 000. Se conserva el cálculo anterior.';
     scaleInput.focus();
@@ -1262,27 +1440,44 @@ function calculateScale() {
   const full = n * (n - 1) / 2;
   const reverse = scaleOrder.value === 'reverse';
   const nearly = scaleOrder.value === 'nearly';
-  const early = reverse ? full : nearly ? (n - 1) + (n - 2) : n - 1;
-  const swaps = reverse ? full : nearly ? 1 : 0;
+  const maxFirst = scaleOrder.value === 'max-first';
+  const minLast = scaleOrder.value === 'min-last';
+  const early = reverse || minLast ? full : nearly || maxFirst ? (n - 1) + (n - 2) : n - 1;
+  const swaps = reverse ? full : nearly ? 1 : maxFirst || minLast ? n - 1 : 0;
   scaleContext.textContent = reverse
     ? 'Lista en orden descendente, con todos los valores distintos: cada pareja está invertida. Ambos modos recorren todas las pasadas.'
     : nearly ? 'Lista ascendente con los dos últimos valores intercambiados (por ejemplo, 1, 2, 4, 3). Solo hay un par invertido; ambos modos lo corrigen con un intercambio.'
+    : maxFirst ? 'El mayor está al inicio y los demás en orden ascendente (n, 1, …, n − 1). El mayor llega al final en la primera pasada.'
+    : minLast ? 'El menor está al final y los demás en orden ascendente (2, 3, …, n, 1). El menor avanza una posición hacia la izquierda en cada pasada.'
     : 'Lista en orden ascendente, con todos los valores distintos: ambos modos dejan los datos en su orden inicial, con cero intercambios.';
   scaleValues[0].textContent = groupDigits(full);
   scaleValues[1].textContent = groupDigits(early);
+  const earlyPercent = 100 * early / full;
+  const savedPercent = 100 * (full - early) / full;
+  const percentLabel = value => value.toFixed(4).replace(/\.?0+$/, '').replace('.', ',') + ' %';
+  document.getElementById('lab-scale-early-bar').setAttribute('width', String(earlyPercent));
+  document.getElementById('lab-scale-early-ratio').textContent = percentLabel(earlyPercent) + ' del Completo';
+  const savings = document.getElementById('lab-scale-savings');
+  savings.querySelector('b:first-child').textContent = groupDigits(full - early);
+  savings.querySelector('b:last-child').textContent = percentLabel(savedPercent);
   scaleSwaps.forEach(cell => cell.textContent = groupDigits(swaps) + (swaps === 1 ? ' intercambio' : ' intercambios'));
-  scalePanel.toggleAttribute('data-custom-size', n !== 10000 || reverse || nearly);
+  scalePanel.toggleAttribute('data-custom-size', n !== 10000 || reverse || nearly || maxFirst || minLast);
   scaleSummary.textContent = '¿Y con ' + groupDigits(n) + ' datos?';
   scaleFormula.textContent = 'Con n = ' + groupDigits(n) + (reverse
     ? ': ambos modos hacen n × (n − 1) / 2 comparaciones e intercambios, porque todos los pares están invertidos.'
     : nearly ? (n === 2
       ? ': ambos modos hacen una comparación y un intercambio. Solo hay una pasada posible.'
       : ': Completo = n × (n − 1) / 2. Optimizado = (n − 1) + (n − 2): ordena en la primera pasada y confirma el orden en la segunda.')
+    : maxFirst ? (n === 2
+      ? ': ambos modos hacen una comparación y un intercambio. Solo hay una pasada posible.'
+      : ': Completo = n × (n − 1) / 2. Optimizado = (n − 1) + (n − 2): coloca el mayor en la primera pasada y confirma el orden en la segunda. Intercambios de ambos = n − 1.')
+    : minLast ? ': ambos modos hacen n × (n − 1) / 2 comparaciones y n − 1 intercambios. Cada pasada intercambia al menor una vez hasta llegar al inicio.'
     : ': Completo = n × (n − 1) / 2. Optimizado: n − 1, porque la lista ya está ordenada.') +
     ' Son cantidades calculadas, no una prueba de velocidad.';
   scaleFeedback.textContent = reverse
     ? 'Con ' + groupDigits(n) + ' datos distintos en orden descendente, ambos hacen ' + groupDigits(full) + ' comparaciones e intercambios (sin ahorro).'
     : nearly ? 'Con ' + groupDigits(n) + ' datos casi ordenados, Optimizado evita ' + groupDigits(full - early) + ' comparaciones. Ambos hacen un intercambio.'
+    : maxFirst || minLast ? 'Con ' + groupDigits(n) + ' datos y el ' + (maxFirst ? 'mayor al inicio' : 'menor al final') + ', Optimizado evita ' + groupDigits(full - early) + ' comparaciones. Ambos hacen ' + groupDigits(swaps) + (swaps === 1 ? ' intercambio.' : ' intercambios.')
     : 'Con ' + groupDigits(n) + ' datos ordenados, Optimizado evita ' + groupDigits(full - early) + ' comparaciones. Ambos hacen cero intercambios.';
 }
 document.getElementById('lab-scale-calculate').addEventListener('click', calculateScale);
@@ -1396,7 +1591,7 @@ window.addEventListener('resize', () => {
   rememberContactField();
 }, { passive: true });
 
-// Reuse the same clipboard / manual-copy behavior for both Pearson links.
+// Both Pearson controls share the same page-wide clipboard lock.
 function bindPearsonCopy(button, feedback, addressField, getAddress) {
   const manual = addressField.closest('.project-share-manual');
   let generation = 0;
@@ -1405,20 +1600,35 @@ function bindPearsonCopy(button, feedback, addressField, getAddress) {
     if (document.activeElement === addressField) button.focus({ preventScroll: true });
     manual.hidden = true;
     addressField.value = '';
-    feedback.textContent = '';
+    if (!portfolioCopyPending) feedback.textContent = '';
   };
   button.addEventListener('click', async () => {
+    if (portfolioCopyPending) return;
     const request = ++generation;
     const address = getAddress();
-    feedback.textContent = '';
+    const selectedLabel = button.textContent.trim().replace('Copiar enlace de ', '');
+    if (!beginPortfolioCopy(button, 'enlace de ' + selectedLabel)) return;
+    let copied = false;
     try {
       await navigator.clipboard.writeText(address);
-      if (request !== generation) return;
+      copied = true;
+    } catch {
+      // A blocked clipboard still offers the original manual-copy field.
+    } finally {
+      endPortfolioCopy();
+    }
+    if (request !== generation) {
+      if (copied && !button.closest('.pearson-example-share')?.hidden) {
+        feedback.textContent = getAddress() === address ? 'Enlace copiado.'
+          : 'Se copió el enlace de ' + selectedLabel + ', no el ejemplo actual.';
+      }
+      return;
+    }
+    if (copied) {
       if (document.activeElement === addressField) button.focus({ preventScroll: true });
       manual.hidden = true;
       feedback.textContent = 'Enlace copiado.';
-    } catch {
-      if (request !== generation) return;
+    } else {
       addressField.value = address;
       manual.hidden = false;
       feedback.textContent = 'Copia el enlace manualmente.';
@@ -1474,6 +1684,36 @@ if (pearsonSimulator) {
     choice.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
   }
   tableReturn.addEventListener('click', focusPearsonChoice);
+  // Open a chosen section and focus its native disclosure without changing
+  // the URL, choices, precision or any of the other open sections.
+  const pearsonIndex = document.querySelector('.pearson-section-index');
+  const indexToggle = document.getElementById('pearson-index-toggle');
+  const indexLinks = document.getElementById('pearson-index-links');
+  function showPearsonIndex(open) {
+    indexToggle.setAttribute('aria-expanded', String(open));
+    indexLinks.hidden = !open;
+  }
+  indexToggle.addEventListener('click', () => showPearsonIndex(indexLinks.hidden));
+  pearsonIndex.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !indexLinks.hidden) {
+      event.preventDefault();
+      indexToggle.focus({ preventScroll: true });
+      showPearsonIndex(false);
+    }
+  });
+  for (const button of indexLinks.querySelectorAll('[data-pearson-section]')) {
+    button.addEventListener('click', () => {
+      const target = document.getElementById(button.dataset.pearsonSection);
+      if (!target || target.tagName !== 'DETAILS') return;
+      const heading = target.querySelector('summary');
+      if (!heading) return;
+      target.open = true;
+      showPearsonIndex(false);
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    });
+  }
+  pearsonIndex.hidden = false;
   // Return from the extended explanations without changing either experiment.
   for (const button of document.querySelectorAll('.pearson-controls-return')) {
     button.hidden = false;
@@ -1554,6 +1794,40 @@ if (pearsonSimulator) {
     });
   }
   const correlations = calculateCorrelations(pairs);
+  // Recalculate the same 11 observations after a fixed affine transformation.
+  // Keep the main dataset, charts, precision, and omission experiment intact.
+  const scaleDemo = document.querySelector('.pearson-scale-demo');
+  const scaleChoice = scaleDemo.querySelector('#pearson-scale-choice');
+  const scaleCards = [...scaleDemo.querySelectorAll('.pearson-scale-card')];
+  const transforms = new Map([
+    ['original', { x: v => v, y: v => v, note: 'No se transforman los datos: se recuperan los coeficientes originales.' }],
+    ['shift', { x: v => v, y: v => v + 1000, note: 'Sumar 10 a Y conserva r: las desviaciones respecto de su media no cambian.' }],
+    ['positive', { x: v => v, y: v => 100 * v, note: 'Multiplicar Y por 100 conserva r: las unidades cambian, la relación lineal no.' }],
+    ['reverse', { x: v => v, y: v => -v, note: 'Multiplicar Y por −1 invierte el signo de r, pero conserva su magnitud.' }],
+    ['both', { x: v => -v, y: v => -v, note: 'Multiplicar X e Y por −1 invierte ambos ejes y conserva r.' }],
+    ['constant', { x: v => v, y: () => 500, note: 'Si Y = 5 para todos los pares, Syy = 0. El denominador de r es cero: no está definido (no es r = 0).' }]
+  ]);
+  function updateScaleDemo() {
+    const transform = transforms.get(scaleChoice.value);
+    if (!transform) return;
+    const transformed = pairs.map(([x, y]) => [transform.x(x), y.map(transform.y)]);
+    const results = calculateCorrelations(transformed);
+    const format = r => Number.isFinite(r) ? pairNumber(r) : 'No definido';
+    const sample = rows.get(4);
+    scaleDemo.querySelector('#pearson-scale-description').textContent = transform.note;
+    scaleCards.forEach((card, i) => {
+      card.querySelector('.pearson-scale-original').textContent = pairNumber(correlations[i]);
+      card.querySelector('.pearson-scale-result').textContent = format(results[i]);
+      card.querySelector('.pearson-scale-pair').textContent =
+        'Par original (4; ' + pairNumber(sample[i] / 100, 2) + ') → (' +
+        pairNumber(transform.x(4), 0) + '; ' + pairNumber(transform.y(sample[i]) / 100, 2) + ')';
+    });
+    scaleDemo.querySelector('#pearson-scale-announcement').textContent =
+      transform.note + ' Ejemplo A: ' + format(results[0]) + '. Ejemplo B: ' + format(results[1]) + '.';
+  }
+  scaleChoice.addEventListener('change', updateScaleDemo);
+  updateScaleDemo();
+  scaleDemo.querySelector('.pearson-scale-controls').hidden = false;
   const sensitivity = document.querySelector('.pearson-sensitivity');
   const sensitivityChoice = sensitivity.querySelector('#sensitivity-x');
   const sensitivityCards = [...sensitivity.querySelectorAll('.sensitivity-card')];
@@ -1660,6 +1934,21 @@ if (pearsonSimulator) {
   const residualChoice = document.getElementById('residual-x');
   const residualChange = document.getElementById('residual-change-x');
   residualChange.addEventListener('click', focusPearsonChoice);
+  const residualTableRows = [...residualDetails.querySelectorAll('.residual-values-scroll tbody tr')];
+  const residualTableJump = document.getElementById('residual-table-jump');
+  const residualTableJumpX = document.getElementById('residual-table-jump-x');
+  const residualTableReturn = document.getElementById('residual-table-return');
+  residualTableRows.forEach(row => { row.cells[0].tabIndex = -1; });
+  residualTableJump.addEventListener('click', () => {
+    const cell = residualTableRows.find(row => row.getAttribute('aria-current') === 'true')?.cells[0];
+    if (!cell) return;
+    cell.focus({ preventScroll: true });
+    cell.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
+  residualTableReturn.addEventListener('click', () => {
+    residualChoice.focus({ preventScroll: true });
+    residualChoice.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
   const residualPlots = [...residualDetails.querySelectorAll('svg')].map(svg => {
     const description = svg.querySelector('desc');
     return { points: [...svg.querySelectorAll('circle')], description, originalDescription: description.textContent };
@@ -1667,6 +1956,19 @@ if (pearsonSimulator) {
   const guideKey = document.querySelector('.pearson-guide-key');
   const decimal = cents => (cents / 100).toFixed(2).replace('.', ',');
   const signed = cents => (cents < 0 ? '−' : cents > 0 ? '+' : '') + decimal(Math.abs(cents));
+  // The residual is observed minus predicted. Keep its direction separate
+  // from the absolute distance to the approximate line.
+  function residualDirection(a, b) {
+    const signA = Math.sign(a), signB = Math.sign(b);
+    if (signA === signB) {
+      return signA < 0 ? 'La recta predice por encima de ambos datos.'
+        : signA > 0 ? 'La recta predice por debajo de ambos datos.'
+        : 'La recta predice exactamente ambos datos.';
+    }
+    const direction = sign => sign < 0 ? 'una predicción demasiado alta'
+      : sign > 0 ? 'una predicción demasiado baja' : 'una predicción exacta';
+    return 'A tiene ' + direction(signA) + '; B, ' + direction(signB) + '.';
+  }
   function updatePearsonExample() {
     const x = Number(choice.value);
     if (!rows.has(x)) return;
@@ -1684,7 +1986,7 @@ if (pearsonSimulator) {
     const insight = distanceA === distanceB
       ? 'En x = ' + x + ', A y B están a la misma distancia vertical de la recta aproximada (' + decimal(distanceA) + ').'
       : 'En x = ' + x + ', ' + closer + ' está más cerca de la recta aproximada (distancia vertical: ' + decimal(Math.min(distanceA, distanceB)) + ' frente a ' + decimal(Math.max(distanceA, distanceB)) + ').';
-    document.getElementById('pearson-residual-insight').textContent = insight;
+    document.getElementById('pearson-residual-insight').textContent = insight + ' ' + residualDirection(a - predicted, b - predicted);
     document.getElementById('pearson-selected-x').textContent = 'x = ' + x;
     // The chart already uses x=4..14, y=2..12, from (38,158) at (4,2).
     const index = [...rows.keys()].indexOf(x);
@@ -1744,10 +2046,17 @@ if (pearsonSimulator) {
     const predicted = 300 + 50 * x;
     const values = rows.get(x);
     residualSelection.hidden = !selected;
+    residualTableReturn.hidden = !selected;
+    residualTableJumpX.textContent = 'x = ' + x;
+    residualTableRows.forEach(row => {
+      if (selected && Number(row.cells[0].textContent) === x) row.setAttribute('aria-current', 'true');
+      else row.removeAttribute('aria-current');
+    });
     residualChoice.value = selected ? String(x) : '';
     residualSummary.textContent = selected
       ? 'x = ' + x + ' · Residuo A: ' + signed(values[0] - predicted) +
-        ' · Residuo B: ' + signed(values[1] - predicted) + '. Puntos resaltados en ambas gráficas.'
+        ' · Residuo B: ' + signed(values[1] - predicted) + '. ' +
+        residualDirection(values[0] - predicted, values[1] - predicted) + ' Puntos resaltados en ambas gráficas.'
       : '';
     residualPlots.forEach(({points, description, originalDescription}, index) => {
       points.forEach(point => point.classList.toggle('residual-selected-point', selected && Number(point.dataset.x) === x));
@@ -1791,15 +2100,51 @@ if (pearsonSimulator) {
     if (residualDetails.open) revealPearsonSelection();
   });
   // Select the same observed x without returning to the upper simulator.
-  residualChoice.addEventListener('change', () => {
-    const x = Number(residualChoice.value);
+  function selectResidualX(x) {
     if (!rows.has(x)) return;
     choice.value = String(x);
     fitToggle.checked = true;
     updatePearsonExample();
     syncPearsonTableSelection();
     revealPearsonSelection();
-  });
+  }
+  residualChoice.addEventListener('change', () => selectResidualX(Number(residualChoice.value)));
+  for (const {points} of residualPlots) {
+    const svg = points[0].ownerSVGElement;
+    const region = svg.closest('.residual-plot');
+    svg.classList.add('is-point-picker');
+    function residualHit(event) {
+      if (event.defaultPrevented || event.button !== 0 ||
+          event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const transform = svg.getScreenCTM();
+      if (!transform) return;
+      const position = svg.createSVGPoint();
+      position.x = event.clientX;
+      position.y = event.clientY;
+      const coordinate = position.matrixTransform(transform.inverse());
+      if (coordinate.x < 33 || coordinate.x > 253 || coordinate.y < 23 || coordinate.y > 153) return;
+      return points.reduce((nearest, point) =>
+        Math.abs(Number(point.getAttribute('cx')) - coordinate.x) <
+        Math.abs(Number(nearest.getAttribute('cx')) - coordinate.x) ? point : nearest, points[0]);
+    }
+    // Native touch panning remains enabled; only focus after a valid tap/click.
+    svg.addEventListener('mousedown', event => {
+      if (!residualHit(event)) return;
+      event.preventDefault();
+      region.focus({ preventScroll: true });
+    });
+    svg.addEventListener('click', event => {
+      const point = residualHit(event);
+      if (!point) return;
+      const before = svg.getBoundingClientRect().top;
+      selectResidualX(Number(point.dataset.x));
+      // Selecting a first observation can reveal controls above the graph.
+      // Keep the tapped graph in the same vertical position instead of jumping.
+      region.focus({ preventScroll: true });
+      const displacement = svg.getBoundingClientRect().top - before;
+      if (Math.abs(displacement) > 1) window.scrollBy({ top: displacement, behavior: 'instant' });
+    });
+  }
   residualPicker.hidden = false;
   choice.addEventListener('change', () => {
     updatePearsonExample();

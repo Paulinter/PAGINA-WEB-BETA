@@ -267,6 +267,19 @@ h1 { font-size: clamp(3.3rem,6.4vw,5.8rem); letter-spacing: -.07em; line-height:
 .lab-stats div { display: flex; align-items: baseline; justify-content: space-between; gap: .3rem; flex-wrap: wrap; padding: .42rem .6rem; border: 1px solid #3d5576; border-radius: .55rem; background: #12213a; }
 .lab-stats dt { font-size: .78rem; color: var(--muted); }
 .lab-stats dd { margin: 0; color: var(--ice); font: 700 .95rem var(--mono); font-variant-numeric: tabular-nums; }
+/* A separate scale for the current pass, which may reset to zero on the next. */
+.lab-current-pass:not([hidden]) {
+  display: grid; min-inline-size: 0; gap: min(.3rem,5px); margin-block-start: min(.55rem,9px);
+  padding: min(.45rem,8px) min(.6rem,10px); border: 1px solid #7489a7;
+  border-radius: .55rem; background: #12213a; color: var(--muted); overflow-wrap: anywhere;
+}
+#lab-current-pass-label { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+#lab-current-pass-progress { display: block; inline-size: 100%; block-size: min(.65rem,12px); accent-color: var(--ice); }
+@media (forced-colors: active) {
+  .lab-current-pass:not([hidden]) { border-color: CanvasText; background: Canvas; color: CanvasText; }
+  #lab-current-pass-progress { accent-color: Highlight; }
+}
+
 .lab-inversion-note { margin: .45rem 0 .75rem; color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
 #explanation { color: #c2cfe2; margin: 1rem 0; font-size: .95rem; min-height: 3.1em; }
 .controls { display: flex; flex-wrap: wrap; gap: .55rem; }
@@ -446,6 +459,11 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
   border: 1px solid #7489a7; border-radius: .6rem; font-weight: 650;
 }
 .project-share button:hover { border-color: var(--ice); }
+/* One clipboard write at a time across the whole portfolio. */
+:is(#copy-project-filter, #copy-project-card, .copy-email)[aria-disabled="true"] {
+  cursor: wait;
+  border-style: dashed;
+}
 .project-share-status { color: var(--muted); }
 .project-share-status:not(:empty) { margin-block: .35rem; }
 .project-share-manual {
@@ -656,7 +674,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
   }
 }
 
-#lab-mode-help { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+#lab-mode-help, #lab-speed-help { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
 
 /* Keep the controls in place when the comparison text or run label changes. */
 .controls { margin-top: 1rem; }
@@ -754,6 +772,16 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 
 .pearson-download { max-inline-size: 100%; min-height: 44px; overflow-wrap: anywhere; background: #15243b; color: var(--ice); border: 1px solid #6c88aa; border-radius: .7rem; padding: .5rem .8rem; margin-bottom: .7rem; font-weight: 700; }
 .pearson-download:hover { border-color: var(--ice); }
+.pearson-excel-guide { overflow-wrap: anywhere; margin-block: .2rem .85rem; }
+.pearson-excel-guide > summary { color: var(--ice); }
+.pearson-excel-guide ol { padding-inline-start: min(1.5em,12%); margin-block: 0 .75rem; }
+.pearson-excel-guide li + li { margin-block-start: .6rem; }
+.pearson-excel-results { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap: min(.65rem,3vw); margin-block: .5rem .75rem; }
+.pearson-excel-results section { min-inline-size: 0; border: 1px solid var(--line); border-radius: .65rem; background: var(--bg); padding: min(.7rem,4vw); }
+.pearson-excel-results h4 { color: var(--ice); margin-block-end: .3rem; }
+.pearson-excel-results code { display: block; white-space: normal; overflow-wrap: anywhere; }
+.pearson-excel-results p { padding-bottom: 0 !important; margin-block-start: .3rem; }
+
 
 /* Optional, static comparison without running a larger simulation. */
 .lab-scale { margin-block-start: .9rem; border-top: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
@@ -981,6 +1009,11 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 }
 :is(#pearson-table-return, #pearson-table-jump, #pearson-sensitivity-jump, #pearson-pair-jump):hover { border-color: var(--ice); }
 #pearson-table-jump { margin-block: .75rem 0; }
+/* Pending clipboard operations keep the existing labels and keyboard focus. */
+:is(#copy-pearson-link, #copy-pearson-example)[aria-disabled="true"] {
+  cursor: wait;
+  border-style: dashed;
+}
 .pearson-example-share { margin-block-start: .55rem; }
 .pearson-example-share .project-share-status:empty { margin: 0; }
 .pearson-example-share .project-share-manual { margin-block: .55rem 0; }
@@ -1035,7 +1068,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 
 /* Name and email share a row only when both fields have enough space,
    including wide phones; enlarged text naturally restores one column. */
-@media screen and (min-width: 576px) {
+@media screen and (min-width: 500px) {
   .contact-form .form-row {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
     column-gap: .7rem;
@@ -1200,16 +1233,16 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
   background: var(--bg); overflow-wrap: anywhere;
 }
 .residual-selection p { margin: 0; padding: 0; color: var(--ink); font-weight: 650; }
-#residual-change-x {
+:is(#residual-change-x, #residual-table-jump, #residual-table-return) {
   width: fit-content; max-inline-size: 100%; min-block-size: 44px; padding: .4em min(.65rem,4vw);
   border: 1px solid #7489a7; border-radius: .55rem; background: #15243b;
   font: inherit; font-weight: 700; color: var(--ice); overflow-wrap: anywhere; cursor: pointer;
 }
-#residual-change-x:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+:is(#residual-change-x, #residual-table-jump, #residual-table-return):focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 .residual-charts svg circle.residual-selected-point { r: 6.5px; fill: #ffdb72; stroke: var(--ink); stroke-width: 1.8px; }
 @media (forced-colors: active) {
   .residual-charts svg circle.residual-selected-point { fill: Highlight; stroke: CanvasText; }
-  #residual-change-x:focus-visible { outline-color: Highlight; }
+  :is(#residual-change-x, #residual-table-jump, #residual-table-return):focus-visible { outline-color: Highlight; }
 }
 
 /* Optional, local record of completed passes. Keep the lab compact by default. */
@@ -1722,8 +1755,8 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
 
 /* On wide phones keep the project illustrations beside the description,
    rather than filling the whole card width with decorative art. */
-@media screen and (min-width: 576px) and (max-width: 700px) {
-  @container portfolio-content (min-width: 34rem) {
+@media screen and (min-width: 520px) and (max-width: 700px) {
+  @container portfolio-content (min-width: 32rem) {
     #project-grid .project-card:not([hidden]) {
       display: grid; grid-template-columns: minmax(0,40%) minmax(0,1fr);
     }
@@ -2002,10 +2035,10 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
   }
 }
 
-/* Keep the creator's identity visible on phones, without the tall desktop
-   artwork or cropping the original channel banner. */
-@media screen and (max-width: 700px) {
-  @container portfolio-content (min-width: 18rem) {
+/* Use compact identity art whenever About has one column and its text
+   fits beside the avatar, including tablets and zoomed desktop windows. */
+@media screen {
+  @container portfolio-content (min-width: 18rem) and (max-width: 44rem) {
     .about-art {
       display: grid;
       grid-template-columns: auto minmax(0,1fr);
@@ -2088,7 +2121,7 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
    available column fits two full labels, instead of isolated last links. */
 @media screen {
   .hero-copy { container: hero-shortcuts / inline-size; }
-  @container hero-shortcuts (min-width: 20rem) and (max-width: 31rem) {
+  @container hero-shortcuts (min-width: 17rem) and (max-width: 31rem) {
     .hero-copy .actions {
       display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
       gap: min(.65rem,10px); align-items: stretch;
@@ -2100,3 +2133,193 @@ html { scroll-padding-top: calc(var(--portfolio-header-height, 5.25rem) + .75rem
     }
   }
 }
+
+/* Follow the selected observation from its residuals to the exact numeric row. */
+.residual-values-scroll tbody tr[aria-current="true"] :is(th,td) {
+  background: #25394c; border-block: 2px solid #ffdb72;
+}
+.residual-values-scroll tbody tr[aria-current="true"] th {
+  text-decoration: underline; text-underline-offset: .16em;
+}
+.residual-values-scroll th:focus-visible { outline: 3px solid var(--ice); outline-offset: -3px; }
+#residual-table-return:not([hidden]) { display: block; margin-block-end: min(.45rem,7px); }
+@media (forced-colors: active) {
+  .residual-values-scroll tbody tr[aria-current="true"] :is(th,td) { border-block-color: CanvasText; }
+  .residual-values-scroll th:focus-visible { outline-color: Highlight; }
+  :is(#residual-table-jump, #residual-table-return) { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
+}
+
+/* Select an observation directly on either residual graph. */
+.residual-plot svg.is-point-picker { cursor: crosshair; }
+
+#lab-speed-interval { color: var(--ink); font-weight: 700; }
+
+/* A common, fixed-length diverging scale for the 22 omission effects. */
+.sensitivity-bar-key { color: var(--muted); overflow-wrap: anywhere; }
+.sensitivity-delta-bar { display: block; width: 96px; height: 12px; margin: 3px 0 0 auto; }
+.sensitivity-bar-track { fill: #11243a; stroke: #7489a7; stroke-width: 1; }
+.sensitivity-bar-negative { fill: #ffb76e; }
+.sensitivity-bar-positive { fill: #8fe9ff; }
+.sensitivity-bar-zero { fill: none; stroke: #f1f5ff; stroke-width: 1.5; }
+@media (forced-colors: active) {
+  .sensitivity-bar-track { fill: Canvas; stroke: CanvasText; }
+  .sensitivity-bar-negative, .sensitivity-bar-positive { fill: CanvasText; }
+  .sensitivity-bar-zero { stroke: Highlight; }
+}
+
+/* Wide phones: the icon and path number occupy a short left rail rather than
+   a separate row. The link stays below the corresponding text. */
+@media screen and (min-width:480px) and (max-width:700px) {
+  @container portfolio-content (min-width:30rem) {
+    #enfoque .focus-card {
+      display: grid; grid-template-columns: 2.5rem minmax(0,1fr);
+      grid-template-rows: auto auto auto; column-gap: .85rem;
+      row-gap: .55rem; align-content: start;
+    }
+    #enfoque .focus-card-top {
+      grid-column: 1; grid-row: 1 / 4;
+      flex-direction: column; justify-content: start; gap: .5rem;
+      padding-top: .15rem;
+    }
+    #enfoque .focus-card h3 { grid-column: 2; grid-row: 1; margin: 0; }
+    #enfoque .focus-card p { grid-column: 2; grid-row: 2; margin: 0; }
+    #enfoque .focus-card .focus-foot { grid-column: 2; grid-row: 3; margin: 0; }
+  }
+}
+
+/* Compact index of the long Pearson lab. It does not compete with the five
+   disclosure headings or replace their ordinary keyboard navigation. */
+.pearson-section-index:not([hidden]) { margin-block: min(.65rem,10px); min-inline-size: 0; }
+#pearson-index-toggle, #pearson-index-links button {
+  color: var(--ice); background: var(--panel); border: 1px solid #7489a7;
+  border-radius: min(.55rem,9px); font: inherit; font-weight: 700;
+  min-inline-size: 0; min-block-size: 44px; padding: min(.45rem,7px) min(.65rem,11px);
+  overflow-wrap: anywhere; cursor: pointer; text-align: start; line-height: 1.35;
+}
+#pearson-index-toggle { display: flex; align-items: center; gap: min(.45rem,8px); justify-content: space-between; max-inline-size: 100%; }
+#pearson-index-toggle[aria-expanded="true"] { border-color: var(--ice); }
+#pearson-index-toggle[aria-expanded="true"] span { transform: rotate(180deg); }
+#pearson-index-links:not([hidden]) {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr));
+  gap: min(.4rem,7px); margin-block-start: min(.4rem,7px);
+}
+#pearson-index-links button { width: 100%; }
+#pearson-index-toggle:hover, #pearson-index-links button:hover { border-color: var(--ice); }
+#pearson-index-toggle:focus-visible, #pearson-index-links button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+@media (forced-colors: active) {
+  #pearson-index-toggle, #pearson-index-links button { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
+  #pearson-index-toggle:focus-visible, #pearson-index-links button:focus-visible { outline-color: Highlight; }
+}
+@media print { .pearson-section-index { display: none !important; } }
+
+/* On compact phones, use two balanced rows rather than leaving the last
+   technology stranded. Content-sized tracks retain every name at its
+   original text size; the flexible baseline remains at larger text. */
+@media screen and (max-width:700px) {
+  .stack-strip .wrap { container: technology-list / inline-size; }
+  @container technology-list (min-width:18rem) and (max-width:31.5rem) {
+    .stack-strip ul {
+      display:grid;
+      width:100%;
+      grid-template-columns:repeat(3,minmax(0,max-content));
+      justify-content:space-between;
+    }
+  }
+}
+
+/* Theoretical comparison counts share a linear scale, without a minimum fill
+   that would exaggerate a tiny percentage. Exact quantities remain in text. */
+.lab-scale-bar { display: block; width: 100%; height: .65rem; margin-block: .45em .25em; border-radius: .2rem; border: 1px solid #7489a7; }
+.lab-scale-track { fill: var(--panel); }
+.lab-scale-fill { fill: var(--ice); }
+.lab-scale-ratio { display: block; font-size: .85em; font-variant-numeric: tabular-nums; }
+.lab-scale-savings { padding: min(.5rem,3vw); border: 1px solid #7489a7; border-radius: .45rem; font-variant-numeric: tabular-nums; }
+.lab-scale-savings b { color: var(--ink); }
+.lab-scale-bar-note { font-size: .8em; }
+@media (forced-colors: active) {
+  .lab-scale-bar, .lab-scale-savings { border-color: CanvasText; }
+  .lab-scale-track { fill: Canvas; forced-color-adjust: none; }
+  .lab-scale-fill { fill: CanvasText; forced-color-adjust: none; }
+}
+@media print {
+  .lab-scale-bar { print-color-adjust: exact; }
+  .lab-scale-track { fill: white; }
+  .lab-scale-fill { fill: #333; }
+  .lab-scale-savings b { color: black; }
+}
+
+/* Original positions follow the actual adjacent swaps, making stability
+   visible for equal values without changing the height or text of the bars. */
+.lab-stability { min-inline-size: 0; margin-block: min(.55rem,10px); border-top: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
+.lab-stability summary { cursor: pointer; min-block-size: 44px; padding-block: min(.5rem,8px); color: var(--ice); font-weight: 700; }
+.lab-stability summary:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.lab-stability p { font-size: .85rem; margin-block: min(.35rem,6px); line-height: 1.45; }
+#lab-stability-status { color: var(--ink); font-weight: 700; }
+.lab-stability-groups:not([hidden]) {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); list-style: none;
+  gap: min(.5rem,8px); margin-block: min(.5rem,8px); padding: 0;
+}
+.lab-stability-groups li { min-inline-size: 0; border: 1px solid #7489a7; border-radius: min(.55rem,8px); padding: min(.45rem,7px); background: var(--panel); }
+.lab-stability-groups strong { color: var(--ice); }
+.lab-stability-origin, .lab-stability-current { font-variant-numeric: tabular-nums; }
+@media (forced-colors: active) {
+  .lab-stability summary:focus-visible { outline-color: Highlight; }
+  .lab-stability-groups li { border-color: CanvasText; background: Canvas; }
+}
+
+/* Independent units/sign experiment: readable original and transformed r
+   without changing the main charts or their precision setting. */
+.pearson-scale-demo { min-inline-size: 0; margin-block: min(.65rem,10px); border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.pearson-scale-demo summary { color: var(--ice); font-weight: 700; cursor: pointer; min-height: 44px; padding-block: min(.5rem,8px); }
+.pearson-scale-demo summary:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+.pearson-scale-controls:not([hidden]) { display: grid; gap: min(.35rem,6px); margin-block: min(.65rem,10px); min-width: 0; }
+.pearson-scale-controls label { font-weight: 700; }
+.pearson-scale-controls select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid #7489a7; border-radius: .55rem; width: 100%; max-width: 22rem; min-width: 0; min-height: 44px; padding: min(.5rem,7px); }
+#pearson-scale-description { color: var(--ink); font-weight: 700; }
+.pearson-scale-card .pearson-scale-result { color: var(--ice); font-size: 1.1em; }
+.pearson-scale-card .pearson-scale-pair { color: var(--muted); font-size: .88em; }
+@media (forced-colors: active) {
+  .pearson-scale-demo summary:focus-visible { outline-color: Highlight; }
+  .pearson-scale-controls select { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
+  .pearson-scale-card { border-color: CanvasText; }
+}
+
+/* On narrower shortcut grids, the redundant direction arrows would
+   force breaks inside words; keep the complete text and the GitHub icon. */
+@media screen {
+  @container hero-shortcuts (min-width: 17rem) and (width < 20rem) {
+    .hero-copy .actions > a > span[aria-hidden="true"] { display: none; }
+  }
+}
+
+/* Put both contact choices next to the form, without making the mail
+   link a submit action or hiding the native form for no-script users. */
+@media screen {
+  .contact-submit-choices {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr));
+    gap: min(.6rem,10px); align-items: stretch;
+  }
+  #contacto .contact-submit-choices > .button {
+    min-width: 0; min-height: 44px; width: 100%; justify-content: center;
+    gap: .4rem; text-align: center; overflow-wrap: anywhere;
+  }
+  #contacto .contact-submit-choices > .contact-email-alternative {
+    border: 1px solid #7489a7; background: #17283e; color: var(--ink);
+  }
+  #contacto .contact-submit-choices > .contact-email-alternative:hover {
+    border-color: var(--ice); color: var(--ice);
+  }
+}
+@media (forced-colors: active) {
+  #contacto .contact-submit-choices > .contact-email-alternative {
+    border-color: LinkText; background: Canvas; color: LinkText;
+  }
+}
+
+/* Inversion removal measures swaps, not elapsed time or comparisons. */
+.lab-inversion-progress { min-inline-size: 0; border: 1px solid #7489a7; border-radius: min(.65rem,10px); padding: min(.6rem,10px); margin-block: min(.55rem,9px); background: var(--panel); overflow-wrap: anywhere; }
+.lab-inversion-progress h3 { color: var(--ice); font-size: .93rem; margin: 0; }
+.lab-inversion-progress p { margin-block: min(.35rem,6px); line-height: 1.45; }
+#lab-inversion-equation { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+#lab-inversion-progress { display: block; inline-size: 100%; max-inline-size: 100%; block-size: min(.75rem,12px); accent-color: var(--ice); }
+@media (forced-colors: active) { .lab-inversion-progress { background: Canvas; border-color: CanvasText; } }
