@@ -18,7 +18,8 @@
     <meta property="og:type" content="website" />
     <title>Paulo César · Ingeniería de Software | Paulinter</title>
     <link rel="icon" type="image/jpeg" href="media/avatar.jpg" />
-    <meta property="og:url" content="https://pagina-web-beta.onrender.com/">
+    <link rel="canonical" href="https://pagina-web-beta.onrender.com/">
+  <meta property="og:url" content="https://pagina-web-beta.onrender.com/">
     <meta property="og:image" content="https://pagina-web-beta.onrender.com/media/share-card.jpg" />
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
@@ -31,8 +32,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css?v=296b1589ed21" />
-    <script src="js/main.js?v=5af795544a7b" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=81975b054b0a" />
+    <script src="js/main.js?v=7ae3e86a3f31" defer></script>
   </head>
   <body>
     <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -101,6 +102,8 @@
             <span class="file-type" aria-hidden="true">JS</span>
           </div>
           <div class="lab-body">
+            <details class="lab-settings" open hidden>
+              <summary><strong>Ajustes de la simulación</strong><span id="lab-settings-state">Mezclada · Completo · Normal</span></summary>
             <div class="lab-example" hidden>
               <label for="lab-example">Lista de ejemplo</label>
               <select id="lab-example" autocomplete="off">
@@ -141,8 +144,11 @@
               </select>
               <p id="lab-mode-help">Completo hace todas las pasadas. Optimizado termina después de una pasada completa sin intercambios. Cambiar de modo reinicia la lista.</p>
             </div>
+              <button type="button" id="lab-settings-fold">Ocultar ajustes y ver controles <span aria-hidden="true">↓</span></button>
+            </details>
             <p class="lab-initial" hidden><strong>Lista inicial</strong><span id="lab-initial-values">6, 3, 9, 4, 8, 2, 7, 5</span></p>
             <p id="lab-chart-state" class="lab-sr" hidden></p>
+            <p class="lab-bars-reading">Lista de arriba abajo; la longitud representa el valor.</p>
             <ol id="bars" aria-label="Valores actuales de la lista">
               <li data-value="6">6</li><li data-value="3">3</li><li data-value="9">9</li>
               <li data-value="4">4</li><li data-value="8">8</li><li data-value="2">2</li>
@@ -170,7 +176,20 @@
             </div>
             <p id="lab-announcement" class="lab-sr" role="status" aria-atomic="true"></p>
             <p id="explanation">Compara dos vecinos. Si el de la izquierda es mayor, intercambia sus posiciones.</p>
-            <details class="lab-comparison-inspector" hidden>
+            <div class="lab-section-index" hidden>
+              <button type="button" id="lab-index-toggle" aria-expanded="false" aria-controls="lab-index-links">Explorar el laboratorio <span aria-hidden="true">⌄</span></button>
+              <div id="lab-index-links" role="group" aria-label="Apartados del ordenamiento" hidden>
+                <button type="button" data-lab-section="lab-comparison-inspector" aria-controls="lab-comparison-inspector">Comparación paso a paso</button>
+                <button type="button" data-lab-section="lab-inversion-pairs" aria-controls="lab-inversion-pairs">Pares invertidos</button>
+                <button type="button" data-lab-section="lab-stability" aria-controls="lab-stability">Valores iguales</button>
+                <button type="button" data-lab-section="lab-pseudocode" aria-controls="lab-pseudocode">Pseudocódigo y complejidad</button>
+                <button type="button" data-lab-section="lab-pass-detail" aria-controls="lab-pass-detail">Detalle por pasada</button>
+                <button type="button" data-lab-section="lab-history" aria-controls="lab-history" hidden>Resultados de esta lista</button>
+                <button type="button" data-lab-section="lab-same-swaps" aria-controls="lab-same-swaps">Mismos intercambios</button>
+                <button type="button" data-lab-section="lab-scale" aria-controls="lab-scale">Calculadora de comparaciones</button>
+              </div>
+            </div>
+            <details class="lab-comparison-inspector" id="lab-comparison-inspector" hidden>
               <summary>Ver antes y después de cada comparación</summary>
               <p>Las barras muestran el estado actual, después de comparar. Aquí puedes ver qué había antes, qué cambió y qué par sigue.</p>
               <div class="lab-inspector-grid">
@@ -185,10 +204,28 @@
                   <p id="lab-inspector-next-values">6 y 3.</p>
                 </section>
               </div>
-              <button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button>
+              <div class="lab-review-controls" role="group" aria-label="Revisar comparaciones">
+                <p id="lab-review-position">Paso 0 · Lista inicial.</p>
+                <p id="lab-review-values">Lista actual: 6, 3, 9, 4, 8, 2, 7, 5.</p>
+                <div class="lab-review-buttons">
+                  <button type="button" id="lab-back-step" aria-disabled="true"><span aria-hidden="true">←</span> Retroceder una comparación</button>
+                  <button type="button" id="lab-forward-step" aria-disabled="false">Avanzar una comparación <span aria-hidden="true">→</span></button>
+                </div>
+                <div class="lab-reviewed-picker">
+                  <label for="lab-reviewed-step">Ir a un paso ya visitado</label>
+                  <select id="lab-reviewed-step" autocomplete="off" disabled aria-describedby="lab-reviewed-help"><option value="0">Paso 0</option></select>
+                  <p id="lab-reviewed-help">Disponible después de la primera comparación.</p>
+                </div>
+                <p id="lab-review-help">Retroceder o elegir un paso restaura el estado y pausa la simulación. Si deshaces el final, ese resultado queda por completar.</p>
+                <div class="lab-review-export" hidden>
+                  <button type="button" id="lab-review-export" aria-disabled="true" aria-describedby="lab-review-export-note">Descargar comparaciones realizadas (CSV)</button>
+                  <p id="lab-review-export-note">Avanza al menos una comparación para exportar.</p>
+                </div>
+              </div>
+              <div class="lab-return-actions" hidden><button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button><button type="button" class="lab-index-return" aria-controls="lab-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button></div>
             </details>
             <p class="lab-inversion-note" hidden>El total de intercambios equivale a los pares invertidos de la lista inicial: un valor mayor antes de uno menor.</p>
-            <details class="lab-inversion-pairs" hidden>
+            <details class="lab-inversion-pairs" id="lab-inversion-pairs" hidden>
               <summary>Ver pares invertidos</summary>
               <p>Cada intercambio de vecinos elimina exactamente una inversión; los valores iguales no cuentan. Cambia la vista para observar cómo desaparecen los pares invertidos durante el ordenamiento.</p>
               <div class="lab-inversion-progress" hidden>
@@ -204,19 +241,43 @@
               <p id="lab-inversion-context">Posiciones de la lista inicial, antes de ordenar.</p>
               <p class="lab-inversion-count"></p>
               <ul class="lab-inversion-list" aria-label="Pares invertidos de la lista inicial"></ul>
-              <button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button>
+              <div class="lab-return-actions" hidden><button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button><button type="button" class="lab-index-return" aria-controls="lab-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button></div>
             </details>
-            <details class="lab-stability">
+            <details class="lab-stability" id="lab-stability">
               <summary>¿Se conserva el orden de los valores iguales?</summary>
               <p>El ordenamiento burbuja es estable: solo intercambia vecinos cuando el de la izquierda es mayor. Dos elementos con el mismo valor no intercambian su orden relativo. Por ejemplo, si hay un 4 en la posición 1 y otro en la 2, el primero seguirá antes del segundo al ordenar, aunque ambos cambien de posición.</p>
               <div class="lab-stability-live" hidden>
                 <p id="lab-stability-status"></p>
                 <p class="lab-stability-help" hidden>Para cada valor, lee las posiciones de origen y las posiciones actuales de izquierda a derecha. Identifican los mismos elementos de la lista inicial, no un nuevo ordenamiento.</p>
                 <ul class="lab-stability-groups" aria-label="Seguimiento de los valores repetidos" hidden></ul>
-                <button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button>
+                <div class="lab-return-actions" hidden><button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button><button type="button" class="lab-index-return" aria-controls="lab-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button></div>
               </div>
             </details>
-            <details class="lab-pass-detail" hidden>
+            <details class="lab-pseudocode" id="lab-pseudocode">
+              <summary>¿Cómo se programa el ordenamiento?</summary>
+              <p>Pseudocódigo con posiciones desde 1. Los dos modos usan el mismo recorrido; Optimizado puede terminar antes cuando una pasada completa no hace intercambios.</p>
+              <ol class="lab-code-steps" aria-label="Pseudocódigo de burbuja">
+                <li><code>Para limite = n − 1 hasta 1, descendiendo</code></li>
+                <li class="lab-code-indent"><code>huboIntercambio ← Falso</code></li>
+                <li class="lab-code-indent"><code>Para j = 1 hasta limite</code></li>
+                <li class="lab-code-indent2"><code>Si A[j] &gt; A[j + 1]</code></li>
+                <li class="lab-code-indent3"><code>Intercambiar A[j], A[j + 1]</code></li>
+                <li class="lab-code-indent3"><code>huboIntercambio ← Verdadero</code></li>
+                <li class="lab-code-indent2"><code>Fin Si</code></li>
+                <li class="lab-code-indent"><code>Fin Para</code></li>
+                <li class="lab-code-optimized"><code>Si optimizado Y NO huboIntercambio: terminar</code><span>Solo en modo Optimizado</span></li>
+                <li><code>Fin Para</code></li>
+              </ol>
+              <p>Después de cada pasada, el mayor elemento de la parte pendiente queda al final de esa parte. Por eso limite disminuye. La condición estricta &gt; evita intercambiar valores iguales.</p>
+              <div class="lab-complexity-grid" aria-label="Complejidad del algoritmo">
+                <section><h4>Completo</h4><p><strong>Θ(n²)</strong> en todos los órdenes. Hace n(n − 1)/2 comparaciones.</p></section>
+                <section><h4>Optimizado</h4><p><strong>Θ(n)</strong> si ya está ordenado; <strong>Θ(n²)</strong> en el peor caso.</p></section>
+                <section><h4>Espacio auxiliar</h4><p><strong>O(1)</strong> en ambos modos si se intercambia en la misma lista: basta una variable temporal y los contadores. El historial y las gráficas de esta demostración sí usan memoria adicional.</p></section>
+              </div>
+              <p>Estas cotas describen el algoritmo para n datos de acceso e intercambio constantes; no son medidas del tiempo ni de la memoria de esta página.</p>
+              <div class="lab-return-actions" hidden><button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button><button type="button" class="lab-index-return" aria-controls="lab-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button></div>
+            </details>
+            <details class="lab-pass-detail" id="lab-pass-detail" hidden>
               <summary>Ver detalle por pasada</summary>
               <p>Una pasada recorre los pares de la parte de la lista que falta ordenar.</p>
               <p id="lab-pass-progress"></p>
@@ -225,17 +286,21 @@
               <button type="button" id="lab-finish-sort" aria-describedby="lab-finish-sort-help">Completar ordenamiento</button>
               <p id="lab-finish-sort-help">Ejecuta todas las comparaciones restantes sin animación. Conserva el detalle de cada pasada y los resultados de ambos modos.</p>
               <ol id="lab-pass-log" aria-label="Pasadas completadas"></ol>
-              <button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button>
+              <div class="lab-return-actions" hidden><button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button><button type="button" class="lab-index-return" aria-controls="lab-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button></div>
             </details>
             <button type="button" id="compare-mode" hidden>Probar el otro modo</button>
-            <section class="lab-history" aria-labelledby="lab-history-title" hidden>
-              <h3 id="lab-history-title">Resultados de esta lista</h3>
+            <section class="lab-history" id="lab-history" aria-labelledby="lab-history-title" hidden>
+              <h3 id="lab-history-title" tabindex="-1">Resultados de esta lista</h3>
               <p>Compara las ejecuciones terminadas con la misma lista inicial.</p>
               <dl>
                 <div><dt>Completo</dt><dd id="lab-history-full">Por completar</dd></div>
                 <div><dt>Optimizado</dt><dd id="lab-history-early">Por completar</dd></div>
               </dl>
               <p class="lab-history-summary" id="lab-history-summary" hidden></p>
+              <div class="lab-compare-complete" hidden>
+                <button type="button" id="lab-compare-complete" aria-describedby="lab-compare-complete-help">Completar el otro modo sin animación</button>
+                <p id="lab-compare-complete-help">Usa la misma lista inicial, conserva el resultado guardado y muestra la comparación. Para practicar paso a paso, usa «Probar modo».</p>
+              </div>
               <details class="lab-pass-comparison" hidden>
                 <summary>Comparar las pasadas de ambos modos</summary>
                 <p>Las cifras corresponden a cada pasada realizada. «No realizada» significa que el modo Optimizado ya había terminado.</p>
@@ -245,9 +310,9 @@
               </details>
               <button type="button" id="lab-history-download" hidden aria-describedby="lab-history-download-note">Descargar resultados CSV</button>
               <p id="lab-history-download-note" hidden>Incluye la lista inicial, la ordenada y los contadores de ambos modos. Puedes abrir el archivo en una hoja de cálculo.</p>
-              <button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button>
+              <div class="lab-return-actions" hidden><button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button><button type="button" class="lab-index-return" aria-controls="lab-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button></div>
             </section>
-            <details class="lab-same-swaps">
+            <details class="lab-same-swaps" id="lab-same-swaps">
               <summary>¿Mismos intercambios, distinto trabajo?</summary>
               <p>Estas dos listas contienen los mismos ocho valores y siete pares invertidos. Sin embargo, no requieren las mismas comparaciones en modo Optimizado.</p>
               <p id="lab-preset-note">Cargar una de estas listas reinicia la simulación y los resultados guardados. Después compara ambos modos y el detalle por pasada.</p>
@@ -269,11 +334,10 @@
               </div>
               <p>Con 10 000 datos distintos dispuestos de la misma manera, ambos casos hacen 9 999 intercambios. Optimizado hace 19 997 frente a 49 995 000 comparaciones: unas 2 500 veces más comparaciones, no necesariamente más tiempo en esa proporción.</p>
               
-              <button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button>
+              <div class="lab-return-actions" hidden><button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button><button type="button" class="lab-index-return" aria-controls="lab-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button></div>
             </details>
-            <details class="lab-scale">
+            <details class="lab-scale" id="lab-scale">
               <summary>¿Y con 10 000 datos?</summary>
-              <p id="lab-scale-context">Si la lista <strong>ya está ordenada</strong>, los dos modos dejan los mismos datos en el mismo orden, con cero intercambios. Lo que cambia es el trabajo que hacen:</p>
               <div class="lab-scale-calculator" hidden>
                 <label for="lab-scale-order">Orden inicial de datos distintos</label>
                 <select id="lab-scale-order" autocomplete="off"><option value="sorted" selected>Ascendente</option><option value="nearly">Casi ascendente: 1 par invertido</option><option value="reverse">Descendente</option><option value="max-first">Mayor al inicio</option><option value="min-last">Menor al final</option></select>
@@ -285,6 +349,8 @@
                 <small id="lab-scale-help">Escribe un entero de 2 a 1 000 000, con o sin espacios de miles. Pulsa Calcular para aplicar el tamaño y el orden. No se crea una lista real.</small>
                 <p id="lab-scale-feedback" role="status" aria-atomic="true"></p>
               </div>
+              <p class="lab-scale-applied" id="lab-scale-applied">Cálculo mostrado: 10 000 datos · Ascendente</p>
+              <p id="lab-scale-context">Si la lista <strong>ya está ordenada</strong>, los dos modos dejan los mismos datos en el mismo orden, con cero intercambios. Lo que cambia es el trabajo que hacen:</p>
               <dl>
                 <div><dt>Completo</dt><dd><strong>49 995 000</strong> comparaciones<span class="lab-scale-swaps">0 intercambios</span><svg class="lab-scale-bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect class="lab-scale-track" width="100" height="1"/><rect class="lab-scale-fill" id="lab-scale-full-bar" width="100" height="1"/></svg><span class="lab-scale-ratio">100 % del Completo</span></dd></div>
                 <div><dt>Optimizado</dt><dd><strong>9 999</strong> comparaciones<span class="lab-scale-swaps">0 intercambios</span><svg class="lab-scale-bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect class="lab-scale-track" width="100" height="1"/><rect class="lab-scale-fill" id="lab-scale-early-bar" width="0.02" height="1"/></svg><span class="lab-scale-ratio" id="lab-scale-early-ratio">0,02 % del Completo</span></dd></div>
@@ -292,14 +358,18 @@
               <p class="lab-scale-savings" id="lab-scale-savings"><b>49 985 001</b> comparaciones evitadas · <b>99,98 %</b> menos.</p>
               <p class="lab-scale-bar-note">Las barras usan la misma escala: 100 % son todas las comparaciones del modo Completo. Un porcentaje muy pequeño puede no verse como una barra. Las cantidades son exactas; los porcentajes se redondean hasta 4 decimales.</p>
               <p class="lab-scale-formula">Completo suma 9 999 + 9 998 + … + 1; Optimizado se detiene tras la primera pasada sin intercambios. Son cantidades calculadas, no una prueba de velocidad.</p>
-              <button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button>
+              <div class="lab-scale-export" hidden>
+                <button type="button" id="lab-scale-export" aria-describedby="lab-scale-export-help">Descargar los 5 órdenes (CSV)</button>
+                <small id="lab-scale-export-help">Compara los cinco órdenes con 10 000 datos (tamaño del cálculo mostrado). Son cantidades teóricas, no tiempos ni resultados de una ejecución. En Excel: separador punto y coma, decimal coma.</small>
+              </div>
+              <div class="lab-return-actions" hidden><button type="button" class="lab-return" hidden>Volver a los controles <span aria-hidden="true">↑</span></button><button type="button" class="lab-index-return" aria-controls="lab-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button></div>
             </details>
           </div>
         </section>
       </section>
       <div class="stack-strip">
         <div class="wrap">
-          <span class="strip-label">TECNOLOGÍAS</span>
+          <span class="strip-label">Tecnologías</span>
           <ul aria-label="Tecnologías que estudio">
             <li>HTML<span>5</span></li>
             <li>CSS<span>3</span></li>
@@ -337,8 +407,9 @@
         </div>
         <div class="project-share-manual" hidden>
           <label for="project-share-url">Enlace para copiar</label>
-          <input type="url" id="project-share-url" readonly autocomplete="off" spellcheck="false" aria-describedby="project-copy-help">
+          <textarea id="project-share-url" rows="3" wrap="soft" readonly autocomplete="off" spellcheck="false" aria-describedby="project-copy-help"></textarea>
           <small class="manual-copy-help" id="project-copy-help">Toca el campo para seleccionar todo y elige Copiar. Con teclado, usa Ctrl+C (Cmd+C en Mac).</small>
+          <button type="button" id="share-filter-manual" class="manual-native-share" hidden>Compartir con otra app</button>
         </div>
         <a class="pearson-jump" href="#pearson">Ver laboratorio de Pearson <span aria-hidden="true">↓</span></a>
         <div class="project-grid" id="project-grid">
@@ -348,7 +419,7 @@
               data-project="creator"
               aria-haspopup="dialog" aria-label="Desarrollo web: Ver detalles de Canal de Paulinter"
             >
-              <span class="art-corner">Desarrollo web</span><span class="mini-browser" aria-hidden="true"><span class="mini-nav"><i></i><i></i><i></i></span><img src="media/banner.jpg" alt="" width="1138" height="188"><span class="mini-identity"><img src="media/avatar.jpg" alt="" width="36" height="36">Paulinter<span>.</span></span></span><span class="art-open"
+              <span class="art-corner">Desarrollo web</span><span class="mini-browser" aria-hidden="true"><span class="mini-nav"><i></i><i></i><i></i></span><img loading="lazy" src="media/banner.jpg" alt="" width="1138" height="188"><span class="mini-identity"><img src="media/avatar.jpg" alt="" width="36" height="36">Paulinter<span>.</span></span></span><span class="art-open"
                 ><svg class="icon"><use href="#diagonal" /></svg
               ></span>
             </button>
@@ -495,8 +566,9 @@
             <p class="project-share-status" id="pearson-share-status" role="status"></p>
             <div class="project-share-manual" hidden>
               <label for="pearson-share-url">Enlace del laboratorio</label>
-              <input type="url" id="pearson-share-url" readonly autocomplete="off" spellcheck="false" aria-describedby="pearson-copy-help">
+              <textarea id="pearson-share-url" rows="3" wrap="soft" readonly autocomplete="off" spellcheck="false" aria-describedby="pearson-copy-help"></textarea>
               <small class="manual-copy-help" id="pearson-copy-help">Toca el campo para seleccionar todo y elige Copiar. Con teclado, usa Ctrl+C (Cmd+C en Mac).</small>
+          <button type="button" id="share-pearson-manual" class="manual-native-share" hidden>Compartir con otra app</button>
             </div>
           </div>
           <div class="pearson-fit-demo">
@@ -520,16 +592,19 @@
                 <div><dt>Dato observado A</dt><dd id="pearson-observed-a">4,26</dd><dd class="pearson-residual" id="pearson-residual-a">Residuo: <span id="pearson-residual-value-a">−0,74</span></dd></div>
                 <div><dt>Dato observado B</dt><dd id="pearson-observed-b">3,10</dd><dd class="pearson-residual" id="pearson-residual-b">Residuo: <span id="pearson-residual-value-b">−1,90</span></dd></div>
               </dl><p id="pearson-residual-insight">En x = 4, A está más cerca de la recta aproximada (distancia vertical: 0,74 frente a 1,90). La recta predice por encima de ambos datos.</p></div>
-              <button type="button" id="pearson-table-jump">Ver <span id="pearson-table-jump-x">x = 4</span> en la tabla <span aria-hidden="true">↓</span></button>
-              <button type="button" id="pearson-pair-jump" hidden>Ver cálculo del par (<span id="pearson-pair-jump-x">x = 4</span>) <span aria-hidden="true">↓</span></button>
-              <button type="button" id="pearson-sensitivity-jump" hidden>Probar sin el punto seleccionado (<span id="pearson-sensitivity-jump-x">x = 4</span>) <span aria-hidden="true">↓</span></button>
+              <div class="pearson-jump-grid" role="group" aria-label="Explorar el valor seleccionado">
+                <button type="button" id="pearson-table-jump">Ver tabla (<span id="pearson-table-jump-x">x = 4</span>) <span aria-hidden="true">↓</span></button>
+                <button type="button" id="pearson-pair-jump" hidden>Ver cálculo del par (<span id="pearson-pair-jump-x">x = 4</span>) <span aria-hidden="true">↓</span></button>
+                <button type="button" id="pearson-sensitivity-jump" hidden>Probar sin <span id="pearson-sensitivity-jump-x">x = 4</span> <span aria-hidden="true">↓</span></button>
+              </div>
               <div class="project-share pearson-example-share" hidden>
                 <button type="button" id="copy-pearson-example">Copiar enlace de x = <span id="pearson-share-x">4</span></button>
                 <p class="project-share-status" id="pearson-example-status" role="status"></p>
                 <div class="project-share-manual" hidden>
                   <label for="pearson-example-url">Enlace del ejemplo</label>
-                  <input type="url" id="pearson-example-url" readonly autocomplete="off" spellcheck="false" aria-describedby="pearson-example-copy-help">
+                  <textarea id="pearson-example-url" rows="3" wrap="soft" readonly autocomplete="off" spellcheck="false" aria-describedby="pearson-example-copy-help"></textarea>
                   <small class="manual-copy-help" id="pearson-example-copy-help">Toca el campo para seleccionar todo y elige Copiar. Con teclado, usa Ctrl+C (Cmd+C en Mac).</small>
+          <button type="button" id="share-pearson-example-manual" class="manual-native-share" hidden>Compartir con otra app</button>
                 </div>
               </div>
             </div>
@@ -548,6 +623,14 @@
           </div>
           <details id="pearson-explanation"><summary>Ver la explicación</summary>
             <p>A se parece más a una recta; B forma una curva. En ambos, <strong>r</strong> describe la relación lineal en los datos observados, pero no muestra la forma de la nube. Estimar la correlación de una población (<strong>ρ</strong>) o hacer una prueba sobre ella requiere una muestra adecuada y supuestos adicionales.</p>
+            <div class="pearson-topic-nav" hidden>
+              <label for="pearson-topic-choice">Ir a un tema de la explicación</label>
+              <div class="pearson-topic-controls">
+                <select id="pearson-topic-choice" autocomplete="off" aria-describedby="pearson-topic-help"></select>
+                <button type="button" id="pearson-topic-go">Ir al tema <span aria-hidden="true">↓</span></button>
+              </div>
+              <p id="pearson-topic-help">Abre el tema elegido sin cambiar tus datos, tu valor de x ni los demás apartados.</p>
+            </div>
             <div class="pearson-calculation">
               <h3>¿Son exactamente iguales?</h3>
               <p>Calcula r con las sumas de las desviaciones respecto de las medias:</p>
@@ -620,8 +703,301 @@
                 <p>Se recalcula r sobre los 11 pares transformados, no solo sobre el par mostrado. Este experimento no modifica las gráficas, tablas ni los otros cálculos.</p>
                 <p id="pearson-scale-announcement" class="lab-sr" role="status" aria-atomic="true"></p>
               </details>
+              <details class="pearson-zero-demo">
+                <summary>¿Puede haber una relación exacta si r = 0?</summary>
+                <p>Prueba cinco pares nuevos donde Y = X². La relación es exacta, pero no lineal: al pasar de −2 a 0, Y baja; de 0 a 2, Y sube. Las dos tendencias se compensan.</p>
+                <div class="pearson-zero-grid">
+                  <figure>
+                    <figcaption>Ejemplo C · Y = X²</figcaption>
+                    <div class="pearson-zero-plot" tabindex="0" role="region" aria-label="Gráfica de cinco puntos; desplaza si hace falta">
+                      <svg viewBox="0 0 274 190" role="img" aria-labelledby="pearson-zero-title pearson-zero-desc">
+                        <title id="pearson-zero-title">Parábola simétrica con correlación lineal cero</title>
+                        <desc id="pearson-zero-desc">Cinco puntos: (−2; 4), (−1; 1), (0; 0), (1; 1), (2; 4). La curva baja hasta el origen y luego sube.</desc>
+                        <path class="zero-grid" d="M38 30H248M38 62H248M38 94H248M38 126H248M38 158H248M38 30V158M90.5 30V158M143 30V158M195.5 30V158M248 30V158"/>
+                        <path class="zero-axis" d="M38 158H248M143 30V158"/>
+                        <text x="22" y="35">4</text><text x="22" y="67">3</text><text x="22" y="99">2</text><text x="22" y="131">1</text><text x="22" y="163">0</text>
+                        <text x="38" y="178" text-anchor="middle">−2</text><text x="90.5" y="178" text-anchor="middle">−1</text><text x="143" y="178" text-anchor="middle">0</text><text x="195.5" y="178" text-anchor="middle">1</text><text x="248" y="178" text-anchor="middle">2</text>
+                        <text x="143" y="20" text-anchor="middle">Y</text><text x="260" y="154">X</text>
+                        <path class="zero-curve" d="M38 30 Q143 286 248 30"/>
+                        <circle cx="38" cy="30" r="4.5"/><circle cx="90.5" cy="126" r="4.5"/><circle cx="143" cy="158" r="4.5"/><circle cx="195.5" cy="126" r="4.5"/><circle cx="248" cy="30" r="4.5"/>
+                      </svg>
+                    </div>
+                  </figure>
+                  <section aria-label="Cálculo exacto de Pearson">
+                    <h4>Calcula con los cinco pares</h4>
+                    <p>x̄ = 0; ȳ = 2.</p>
+                    <div class="pearson-zero-table-scroll" tabindex="0" role="region" aria-label="Tabla de aportes; desplaza si hace falta"><table class="pearson-zero-table"><caption>Aportes a S<sub>xy</sub></caption><thead><tr><th scope="col">X</th><th scope="col">Y</th><th scope="col">x(y − 2)</th></tr></thead><tbody>
+                      <tr><td>−2</td><td>4</td><td>−4</td></tr><tr><td>−1</td><td>1</td><td>1</td></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>1</td><td>1</td><td>−1</td></tr><tr><td>2</td><td>4</td><td>4</td></tr>
+                    </tbody><tfoot><tr><th scope="row" colspan="2">Suma</th><td>0</td></tr></tfoot></table></div>
+                    <p>S<sub>xx</sub> = 10; S<sub>yy</sub> = 14.</p>
+                    <p class="pearson-formula">r = 0 / √(10 × 14) = <strong>0</strong></p>
+                  </section>
+                </div>
+                <div class="pearson-example-download"><a href="data:text/csv;charset=utf-8;base64,77u/WDtZO0Fwb3J0ZSBTeHkNCi0yOzQ7LTQNCi0xOzE7MQ0KMDswOzANCjE7MTstMQ0KMjs0OzQNCg==" download="pearson-ejemplo-c.csv">Descargar datos C (CSV)</a><p>Importa con punto y coma. En Excel, <code>=COEF.DE.CORREL(A2:A6;B2:B6)</code> devuelve 0.</p></div>
+                <p><strong>Conclusión:</strong> r = 0 no significa ausencia de relación; significa correlación lineal nula en estos datos. Las desviaciones estándar son positivas, por eso r sí está definido. El ejemplo C es independiente de los 11 pares de A y B.</p>
+              </details>
+              <details class="pearson-zero-demo pearson-group-demo">
+                <summary>¿Puede cambiar el signo de r al juntar grupos?</summary>
+                <p>Ejemplo D · seis pares ficticios. Dentro de cada grupo, Y sube exactamente una unidad por cada unidad de X. Al juntarlos, la tendencia cambia de signo: los grupos tienen niveles distintos de Y.</p>
+                <div class="pearson-zero-grid">
+                  <figure>
+                    <figcaption>Dos grupos · tendencias opuestas al agrupar</figcaption>
+                    <div class="pearson-zero-plot group-plot" tabindex="0" role="region" aria-label="Gráfica de los dos grupos; desplaza si hace falta">
+                      <svg viewBox="0 0 274 190" role="img" aria-labelledby="group-plot-title group-plot-desc">
+                        <title id="group-plot-title">Relaciones positivas dentro de dos grupos, negativa en conjunto</title>
+                        <desc id="group-plot-desc">Grupo 1, círculos: (1; 6), (2; 7), (3; 8). Grupo 2, cuadrados: (4; 1), (5; 2), (6; 3). Cada grupo sube, pero la recta conjunta baja.</desc>
+                        <path class="zero-grid" d="M38 30H248M38 66.57H248M38 103.14H248M38 139.71H248M38 158H248M38 30V158M80 30V158M122 30V158M164 30V158M206 30V158M248 30V158"/>
+                        <path class="zero-axis" d="M38 30V158H248"/>
+                        <text x="22" y="35">8</text><text x="22" y="71.57">6</text><text x="22" y="108.14">4</text><text x="22" y="144.71">2</text><text x="22" y="163">1</text>
+                        <text x="38" y="178" text-anchor="middle">1</text><text x="80" y="178" text-anchor="middle">2</text><text x="122" y="178" text-anchor="middle">3</text><text x="164" y="178" text-anchor="middle">4</text><text x="206" y="178" text-anchor="middle">5</text><text x="248" y="178" text-anchor="middle">6</text>
+                        <text x="38" y="20" text-anchor="middle">Y</text><text x="260" y="154">X</text>
+                        <path class="group-combined" d="M38 45.67L248 142.33"/>
+                        <path class="zero-curve" d="M38 66.57L122 30"/><path class="group-two-line" d="M164 158L248 121.43"/>
+                        <circle cx="38" cy="66.57" r="4.5"/><circle cx="80" cy="48.29" r="4.5"/><circle cx="122" cy="30" r="4.5"/>
+                        <rect class="group-two-point" x="159.5" y="153.5" width="9" height="9"/><rect class="group-two-point" x="201.5" y="135.21" width="9" height="9"/><rect class="group-two-point" x="243.5" y="116.93" width="9" height="9"/>
+                      </svg>
+                    </div>
+                    <ul class="group-legend"><li><span aria-hidden="true">●</span> Grupo 1: r = +1</li><li><span aria-hidden="true">■</span> Grupo 2: r = +1</li><li><span aria-hidden="true">┄</span> Recta de los seis puntos</li></ul>
+                  </figure>
+                  <section aria-label="Cálculo al juntar los grupos">
+                    <h4>Ahora junta los seis pares</h4>
+                    <div class="pearson-zero-table-scroll" tabindex="0" role="region" aria-label="Tabla de grupos; desplaza si hace falta"><table class="pearson-zero-table group-table"><caption>Datos ficticios</caption><thead><tr><th scope="col">Grupo</th><th scope="col">X</th><th scope="col">Y</th></tr></thead><tbody>
+                      <tr><th scope="row">1</th><td>1</td><td>6</td></tr><tr><th scope="row">1</th><td>2</td><td>7</td></tr><tr><th scope="row">1</th><td>3</td><td>8</td></tr><tr><th scope="row">2</th><td>4</td><td>1</td></tr><tr><th scope="row">2</th><td>5</td><td>2</td></tr><tr><th scope="row">2</th><td>6</td><td>3</td></tr>
+                    </tbody></table></div>
+                    <p>x̄ = 3,5; ȳ = 4,5.<br>S<sub>xy</sub> = −18,5; S<sub>xx</sub> = 17,5; S<sub>yy</sub> = 41,5.</p>
+                    <p class="pearson-formula">r = −18,5 / √(17,5 × 41,5) ≈ <strong class="group-r">−0,6865</strong></p>
+                  </section>
+                </div>
+                <div class="pearson-example-download"><a href="data:text/csv;charset=utf-8;base64,77u/R3J1cG87WDtZDQoxOzE7Ng0KMTsyOzcNCjE7Mzs4DQoyOzQ7MQ0KMjs1OzINCjI7NjszDQo=" download="pearson-ejemplo-d.csv">Descargar datos D (CSV)</a><p>Importa con punto y coma. En Excel, <code>=COEF.DE.CORREL(B2:B4;C2:C4)</code> y <code>=COEF.DE.CORREL(B5:B7;C5:C7)</code> dan 1; <code>=COEF.DE.CORREL(B2:B7;C2:C7)</code> da aproximadamente −0,6865.</p></div>
+                <p><strong>Conclusión:</strong> una reversión de tendencia como esta se conoce como paradoja de Simpson. Antes de interpretar una correlación global, revisa los grupos relevantes y el contexto. Ni separar ni juntar grupos demuestra causalidad. Este ejemplo no cambia A, B ni C.</p>
+              </details>
+              <details class="pearson-cov-demo">
+                <summary>¿En qué se diferencian covarianza y correlación?</summary>
+                <p>La covarianza indica si las variables tienden a desviarse de sus medias en el mismo sentido o en sentido contrario. Depende de las unidades de ambas variables. Pearson divide esa covarianza por las dos desviaciones estándar y no tiene unidades.</p>
+                <p class="pearson-formula">r = s<sub>xy</sub> / (s<sub>x</sub> · s<sub>y</sub>)</p>
+                <p>Con los 11 pares, usamos s<sub>xy</sub> = S<sub>xy</sub>/10, s<sub>x</sub> = √(S<sub>xx</sub>/10) y s<sub>y</sub> = √(S<sub>yy</sub>/10). Al dividir, n − 1 = 10 se cancela. Si se usan los tres denominadores n = 11, r también es el mismo; no mezcles las convenciones.</p>
+                <div class="pearson-calculation-grid">
+                  <section class="pearson-cov-card" aria-label="Covarianza del ejemplo A">
+                    <h4>Ejemplo A</h4>
+                    <p>Covarianza muestral: <strong class="cov-sample">5,501000</strong></p>
+                    <p>Desv. estándar de X: <strong class="cov-sx">3,316625</strong></p>
+                    <p>Desv. estándar de Y: <strong class="cov-sy">2,031568</strong></p>
+                    <p class="pearson-calculation-result">r ≈ <strong class="cov-r">0,816421</strong></p>
+                    <div class="cov-transformed">
+                      <p><strong>Al usar 100 × Y:</strong></p>
+                      <p>Covarianza: <strong class="cov-scaled">550,100000</strong></p>
+                      <p>Desv. estándar de Y: <strong class="cov-scaled-sy">203,156814</strong></p>
+                      <p>r ≈ <strong class="cov-scaled-r">0,816421</strong></p>
+                    </div>
+                  </section>
+                  <section class="pearson-cov-card" aria-label="Covarianza del ejemplo B">
+                    <h4>Ejemplo B</h4>
+                    <p>Covarianza muestral: <strong class="cov-sample">5,500000</strong></p>
+                    <p>Desv. estándar de X: <strong class="cov-sx">3,316625</strong></p>
+                    <p>Desv. estándar de Y: <strong class="cov-sy">2,031657</strong></p>
+                    <p class="pearson-calculation-result">r ≈ <strong class="cov-r">0,816237</strong></p>
+                    <div class="cov-transformed">
+                      <p><strong>Al usar 100 × Y:</strong></p>
+                      <p>Covarianza: <strong class="cov-scaled">550,000000</strong></p>
+                      <p>Desv. estándar de Y: <strong class="cov-scaled-sy">203,165674</strong></p>
+                      <p>r ≈ <strong class="cov-scaled-r">0,816237</strong></p>
+                    </div>
+                  </section>
+                </div>
+                <p>Al multiplicar Y por 100, la covarianza y s<sub>y</sub> se multiplican por 100, mientras s<sub>x</sub> no cambia. El factor se cancela en r. Estos valores se redondean al final, no durante el cálculo. Si alguna desviación estándar vale cero, r no está definido.</p>
+                <p>Este ejemplo fijo complementa el selector de unidades sin modificar los datos originales. Es una descripción de los 11 pares, no una prueba de hipótesis.</p>
+              </details>
+              <details class="pearson-regression-direction">
+                <summary>¿Intercambiar X e Y cambia la recta?</summary>
+                <p><strong>La correlación es simétrica:</strong> r(X, Y) = r(Y, X) ≈ <strong class="reg-direction-r">0,816421</strong> para los 11 puntos del ejemplo A. Pero ajustar Y a partir de X no es lo mismo que ajustar X a partir de Y.</p>
+                <div class="pearson-zero-grid reg-direction-grid">
+                  <figure>
+                    <figcaption>Las dos rectas sobre los mismos datos A</figcaption>
+                    <p class="pearson-plot-hint">Desliza la gráfica a los lados.<span class="reg-direction-key-hint" hidden> Con teclado, enfócala y usa las flechas.</span></p>
+                    <div class="pearson-zero-plot reg-direction-plot" tabindex="0" role="region" aria-label="Dos rectas de ajuste sobre los 11 puntos; desplaza a los lados si hace falta">
+                      <svg viewBox="0 0 274 190" role="img" aria-labelledby="reg-direction-title reg-direction-desc">
+                        <title id="reg-direction-title">Dos rectas distintas con la misma correlación</title>
+                        <desc id="reg-direction-desc">La línea continua predice Y a partir de X; la línea discontinua representa el ajuste de X a partir de Y en los mismos ejes. Ambas pasan por el punto medio (9; 7,501).</desc>
+                        <path class="zero-grid" d="M38.000 30V158M143.000 30V158M248.000 30V158M38 158.000H248M38 115.333H248M38 72.667H248M38 30.000H248"/><path class="zero-axis" d="M38 30V158H248"/>
+                        <text x="38.000" y="178" text-anchor="middle">4</text><text x="143.000" y="178" text-anchor="middle">9</text><text x="248.000" y="178" text-anchor="middle">14</text><text x="31" y="163.000" text-anchor="end">3</text><text x="31" y="120.333" text-anchor="end">6</text><text x="31" y="77.667" text-anchor="end">9</text><text x="31" y="35.000" text-anchor="end">12</text><text x="38" y="20" text-anchor="middle">Y</text><text x="260" y="154">X</text>
+                        <circle cx="38.000" cy="140.080" r="4" data-reg-x="4" data-reg-y="4.26"/><circle cx="59.000" cy="119.884" r="4" data-reg-x="5" data-reg-y="5.68"/><circle cx="80.000" cy="97.698" r="4" data-reg-x="6" data-reg-y="7.24"/><circle cx="101.000" cy="132.116" r="4" data-reg-x="7" data-reg-y="4.82"/><circle cx="122.000" cy="101.822" r="4" data-reg-x="8" data-reg-y="6.95"/><circle cx="143.000" cy="75.369" r="4" data-reg-x="9" data-reg-y="8.81"/><circle cx="164.000" cy="86.320" r="4" data-reg-x="10" data-reg-y="8.04"/><circle cx="185.000" cy="82.196" r="4" data-reg-x="11" data-reg-y="8.33"/><circle cx="206.000" cy="46.498" r="4" data-reg-x="12" data-reg-y="10.84"/><circle cx="227.000" cy="92.862" r="4" data-reg-x="13" data-reg-y="7.58"/><circle cx="248.000" cy="59.013" r="4" data-reg-x="14" data-reg-y="9.96"/><path class="reg-direction-y" d="M38.000 129.549L248.000 58.425"/><path class="reg-direction-x" d="M38.000 147.340L248.000 40.634"/><path class="reg-direction-mean" d="M143.000 87.987l6 6 -6 6 -6 -6z"/>
+                      </svg>
+                    </div>
+                    <ul class="reg-direction-legend"><li><span class="reg-line-sample" aria-hidden="true"></span> Continua: predice Y desde X</li><li><span class="reg-line-sample reg-line-dashed" aria-hidden="true"></span> Discontinua: ajusta X desde Y, dibujada en los mismos ejes</li><li><span aria-hidden="true">◇</span> Medias (x̄, ȳ)</li></ul>
+                  </figure>
+                  <section aria-label="Cálculo de las dos rectas">
+                    <h4>Dos pendientes y dos objetivos</h4>
+                    <p>x̄ = 9; ȳ ≈ 7,500909.</p>
+                    <div class="reg-direction-card reg-direction-forward">
+                      <h4>Predecir Y con X</h4>
+                      <p>Pendiente = S<sub>xy</sub> / S<sub>xx</sub> ≈ <strong class="reg-direction-slope">0,500091</strong></p>
+                      <p class="reg-direction-equation">ŷ ≈ <span class="reg-direction-intercept">3,000091</span> + 0,500091x</p>
+                      <p>Minimiza los cuadrados de las diferencias verticales.</p>
+                    </div>
+                    <div class="reg-direction-card reg-direction-reverse">
+                      <h4>Predecir X con Y</h4>
+                      <p>Pendiente = S<sub>xy</sub> / S<sub>yy</sub> ≈ <strong class="reg-direction-slope">1,332843</strong></p>
+                      <p class="reg-direction-equation">x̂ ≈ <span class="reg-direction-intercept">−0,997531</span> + 1,332843y</p>
+                      <p>Minimiza los cuadrados de las diferencias horizontales en la gráfica.</p>
+                    </div>
+                  </section>
+                </div>
+                <p><strong>Comprueba:</strong> el producto de las dos pendientes es S<sub>xy</sub>² / (S<sub>xx</sub>·S<sub>yy</sub>) = r² ≈ <strong class="reg-direction-product">0,666542</strong>, no 1. Por eso las dos rectas no son inversas entre sí. Coinciden como recta cuando |r| = 1 (con ambas variables no constantes).</p>
+                <p>Por ejemplo, empieza con x = 7. La primera recta predice ŷ ≈ <strong class="reg-direction-pred-y">6,500727</strong>; al introducir esa predicción en la segunda, obtienes x̂ ≈ <strong class="reg-direction-pred-x">7,666915</strong>, no 7. Se redondea solo al mostrar. Son ajustes descriptivos de A, no pruebas de causalidad ni predicciones garantizadas.</p>
+              </details>
+              <details class="pearson-cov-demo pearson-inference-demo">
+                <summary>¿El mismo r da la misma evidencia?</summary>
+                <p><strong>Descriptiva:</strong> dos muestras hipotéticas tienen r = 0,80. En ambas, la asociación lineal observada es positiva. El coeficiente resume los pares observados; por sí solo no expresa la incertidumbre sobre la población.</p>
+                <p><strong>Inferencial:</strong> queremos saber si hay evidencia de correlación lineal en la población (ρ). Suponemos pares independientes obtenidos de una población normal bivariada y elegimos α = 0,05.</p>
+                <p>Prueba bilateral: H<sub>0</sub>: ρ = 0; H<sub>1</sub>: ρ ≠ 0. El estadístico tiene distribución t de Student con n − 2 grados de libertad bajo H<sub>0</sub>, donde n es el número de pares.</p>
+                <p class="pearson-formula">t = r · √[(n − 2) / (1 − r²)]</p>
+                <div class="pearson-calculation-grid pearson-inference-grid">
+                  <section class="inference-card inference-not-reject" aria-label="Muestra hipotética pequeña">
+                    <h4><span class="inference-n">5</span> pares</h4>
+                    <p>r = <strong class="inference-r">0,80</strong> · gl = <strong class="inference-df">3</strong></p>
+                    <p>t ≈ <strong class="inference-t">2,309401</strong></p>
+                    <p class="inference-p-line">p ≈ <strong class="inference-p">0,104088</strong> &gt; 0,05</p>
+                    <p class="inference-decision"><strong>No se rechaza H<sub>0</sub></strong><br>No hay evidencia suficiente al 5 %.</p>
+                  </section>
+                  <section class="inference-card inference-reject" aria-label="Muestra hipotética mayor">
+                    <h4><span class="inference-n">20</span> pares</h4>
+                    <p>r = <strong class="inference-r">0,80</strong> · gl = <strong class="inference-df">18</strong></p>
+                    <p>t ≈ <strong class="inference-t">5,656854</strong></p>
+                    <p class="inference-p-line">p ≈ <strong class="inference-p">0,000022929</strong> &lt; 0,05</p>
+                    <p class="inference-decision"><strong>Se rechaza H<sub>0</sub></strong><br>Hay evidencia de ρ ≠ 0 al 5 %.</p>
+                  </section>
+                </div>
+                <p>El valor p bilateral es la probabilidad, si H<sub>0</sub> y los supuestos se cumplen, de obtener un |t| al menos tan grande como el observado. No es la probabilidad de que H<sub>0</sub> sea verdadera.</p>
+                <p><strong>Idea clave:</strong> el mismo r puede dar distinta evidencia inferencial según n. No rechazar no demuestra que ρ sea cero; rechazar no demuestra causalidad. Son ejemplos teóricos, no pruebas de los conjuntos A o B.</p>
+                <p class="inference-source"><a href="https://online.stat.psu.edu/stat500/Lesson09" target="_blank" rel="noopener noreferrer" aria-describedby="external-new-tab">Referencia: prueba de correlación, Penn State STAT 500<span aria-hidden="true">&nbsp;↗</span></a></p>
+              </details>
+              <details class="pearson-confidence-demo">
+                <summary>¿Cómo influye n en el intervalo de confianza?</summary>
+                <p>Dos muestras hipotéticas tienen el mismo r = 0,80. Ahora estimamos la correlación poblacional ρ con un intervalo de confianza aproximado del 95 %, suponiendo pares independientes de una población normal bivariada.</p>
+                <p class="pearson-formula">z = ½ ln[(1 + r)/(1 − r)] ≈ 1,098612</p>
+                <p class="pearson-formula">IC para ρ ≈ tanh[z ± 1,959964 / √(n − 3)]</p>
+                <p>Primero calculamos el intervalo en la escala z de Fisher (error estándar = 1/√(n − 3)); después volvemos a la escala de ρ con la tangente hiperbólica. Es una aproximación, no un límite exacto, y necesita n &gt; 3 y |r| &lt; 1.</p>
+                <div class="confidence-controls" hidden>
+                  <label for="confidence-n">Tamaño de la segunda muestra</label>
+                  <select id="confidence-n" autocomplete="off"><option value="20">20 pares</option><option value="50">50 pares</option><option value="100" selected>100 pares</option><option value="200">200 pares</option></select>
+                </div>
+                <div class="pearson-calculation-grid confidence-grid">
+                  <section class="confidence-card confidence-base" aria-label="Referencia">
+                    <h4><span class="confidence-n">20</span> pares</h4>
+                    <p>Error estándar de z: <strong class="confidence-se">0,242536</strong></p>
+                    <p>IC de ρ: [<strong class="confidence-lo">0,553388</strong>; <strong class="confidence-hi">0,917655</strong>]</p>
+                    <p>Amplitud: <strong class="confidence-width">0,364268</strong></p>
+                  </section>
+                  <section class="confidence-card confidence-compare" aria-label="Comparación">
+                    <h4><span class="confidence-n">100</span> pares</h4>
+                    <p>Error estándar de z: <strong class="confidence-se">0,101535</strong></p>
+                    <p>IC de ρ: [<strong class="confidence-lo">0,716107</strong>; <strong class="confidence-hi">0,861108</strong>]</p>
+                    <p>Amplitud: <strong class="confidence-width">0,145001</strong></p>
+                  </section>
+                </div>
+                <figure class="confidence-figure">
+                  <figcaption>Intervalos en la misma escala (detalle de 0 a 1)</figcaption>
+                  <div class="confidence-plot" tabindex="0" role="region" aria-label="Gráfico de intervalos; desliza a los lados si hace falta">
+                    <svg viewBox="0 0 274 150" role="img" aria-labelledby="confidence-title confidence-desc">
+                      <title id="confidence-title">El mismo r con distintos tamaños de muestra</title><desc id="confidence-desc">Intervalo de 20 pares: 0,553388 a 0,917655; intervalo de 100 pares: 0,716107 a 0,861108. Ambos puntos son r = 0,80.</desc>
+                      <path class="confidence-axis" d="M36 113H250M36 22V113M89.5 22V113M143 22V113M196.5 22V113M250 22V113"/>
+                      <text x="36" y="134" text-anchor="middle">0</text><text x="89.5" y="134" text-anchor="middle">0,25</text><text x="143" y="134" text-anchor="middle">0,50</text><text x="196.5" y="134" text-anchor="middle">0,75</text><text x="250" y="134" text-anchor="middle">1</text>
+                      <text x="36" y="16">20 pares</text><g class="confidence-base-range"><line class="confidence-interval" x1="154.424956" x2="232.378274" y1="42" y2="42"/><line class="confidence-left" x1="154.424956" x2="154.424956" y1="35" y2="49"/><line class="confidence-right" x1="232.378274" x2="232.378274" y1="35" y2="49"/><circle cx="207.200000" cy="42" r="4"/></g>
+                      <text class="confidence-plot-n" x="36" y="72">100 pares</text><g class="confidence-compare-range"><line class="confidence-interval" x1="189.246896" x2="220.277176" y1="94" y2="94"/><line class="confidence-left" x1="189.246896" x2="189.246896" y1="87" y2="101"/><line class="confidence-right" x1="220.277176" x2="220.277176" y1="87" y2="101"/><circle cx="207.200000" cy="94" r="4"/></g>
+                    </svg>
+                  </div>
+                  <p>Los puntos marcan r = 0,80; los extremos son los límites del intervalo. La segunda línea es discontinua. Las cifras se redondean solo al mostrar. Desplaza la gráfica a los lados si hace falta.</p>
+                </figure>
+                <p class="confidence-live lab-sr" role="status" aria-atomic="true"></p>
+                <div class="pearson-example-download confidence-download"><a href="data:text/csv;charset=utf-8;base64,77u/biAocGFyZXMpO3IgaGlwb3TDqXRpY287Tml2ZWwgZGUgY29uZmlhbnphO3ogZGUgRmlzaGVyO0Vycm9yIGVzdMOhbmRhciBkZSB6O0zDrW1pdGUgaW5mZXJpb3IgZGUgcmhvO0zDrW1pdGUgc3VwZXJpb3IgZGUgcmhvO0FtcGxpdHVkIGRlbCBJQyBhcHJveGltYWRvDQoyMDswLDgwOzk1JTsxLDA5ODYxMjswLDI0MjUzNjswLDU1MzM4ODswLDkxNzY1NTswLDM2NDI2OA0KNTA7MCw4MDs5NSU7MSwwOTg2MTI7MCwxNDU4NjU7MCw2NzEwODk7MCw4ODE5NTU7MCwyMTA4NjYNCjEwMDswLDgwOzk1JTsxLDA5ODYxMjswLDEwMTUzNTswLDcxNjEwNzswLDg2MTEwODswLDE0NTAwMQ0KMjAwOzAsODA7OTUlOzEsMDk4NjEyOzAsMDcxMjQ3OzAsNzQzODE3OzAsODQ0OTU3OzAsMTAxMTQwDQo=" download="pearson-intervalos-fisher.csv">Descargar los 4 intervalos (CSV)</a><p>Incluye los cuatro tamaños de muestra hipotéticos (20, 50, 100 y 200 pares), no los datos A/B ni datos personales. Importa con separador punto y coma y coma decimal. Las amplitudes se calculan antes de redondear a seis decimales.</p></div>
+                <p><strong>Idea clave:</strong> con r fijo, aumentar n reduce el error estándar y estrecha el intervalo. En muchos muestreos realizados bajo los supuestos, aproximadamente el 95 % de los intervalos construidos de esta manera cubriría el verdadero ρ. No significa que haya un 95 % de probabilidad de que el ρ fijo esté dentro de este intervalo concreto.</p>
+                <p>Estos ejemplos solo ilustran una estimación teórica; no son intervalos de los datos de A o B ni prueban causalidad. <a class="confidence-source" href="https://online.stat.psu.edu/stat505/Lesson05" target="_blank" rel="noopener noreferrer" aria-describedby="external-new-tab">Referencia: transformación de Fisher, Penn State STAT 505 <span aria-hidden="true">↗</span></a></p>
+              </details>
+              <details class="pearson-rank-demo">
+                <summary>¿Qué cambia si usamos Spearman?</summary>
+                <p>Pearson mide asociación lineal; Spearman mide asociación monótona a partir del orden de los valores. Asigna rango 1 al menor valor de cada variable y 11 al mayor. El rango de X es x − 3.</p>
+                <p class="pearson-formula">r<sub>s</sub> = 1 − 6Σd² / [n(n² − 1)]</p>
+                <p>Aquí n = 11 y d = rango de X − rango de Y. No hay empates en estos datos. Si los hay, asigna rangos promedio y calcula Pearson sobre los rangos en vez de usar esta fórmula abreviada.</p>
+                <div class="pearson-calculation-grid">
+                  <section class="pearson-rank-card" aria-label="Spearman del ejemplo A">
+                    <h4>Ejemplo A</h4>
+                    <p>Pearson r ≈ <strong class="pearson-rank-pearson">0,816421</strong></p>
+                    <p>Σd² = <strong class="pearson-rank-sum">40</strong></p>
+                    <p class="pearson-calculation-result">Spearman r<sub>s</sub> ≈ <strong class="pearson-rank-value">0,818182</strong></p>
+                  </section>
+                  <section class="pearson-rank-card" aria-label="Spearman del ejemplo B">
+                    <h4>Ejemplo B</h4>
+                    <p>Pearson r ≈ <strong class="pearson-rank-pearson">0,816237</strong></p>
+                    <p>Σd² = <strong class="pearson-rank-sum">68</strong></p>
+                    <p class="pearson-calculation-result">Spearman r<sub>s</sub> ≈ <strong class="pearson-rank-value">0,690909</strong></p>
+                  </section>
+                </div>
+                <p>En B, Y aumenta hasta x = 11 (9,26, rango 11) y luego disminuye hasta x = 14 (8,10, rango 5). Aunque los r de Pearson son casi iguales, Spearman distingue mejor el orden de estos dos ejemplos. No mide toda clase de relación no lineal ni demuestra causalidad.</p>
+                <details class="pearson-rank-table-detail">
+                  <summary>Ver los rangos de los 11 pares</summary>
+                  <div class="pearson-rank-scroll" tabindex="0" role="region" aria-label="Tabla de rangos de Spearman">
+                    <table class="pearson-rank-table"><caption>Rangos de X y de Y en A y B</caption><thead><tr><th scope="col">x</th><th scope="col">X</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody><tr><th scope="row">4</th><td>1</td><td>1</td><td>1</td></tr><tr><th scope="row">5</th><td>2</td><td>3</td><td>2</td></tr><tr><th scope="row">6</th><td>3</td><td>5</td><td>3</td></tr><tr><th scope="row">7</th><td>4</td><td>2</td><td>4</td></tr><tr><th scope="row">8</th><td>5</td><td>4</td><td>6</td></tr><tr><th scope="row">9</th><td>6</td><td>9</td><td>8</td></tr><tr><th scope="row">10</th><td>7</td><td>7</td><td>10</td></tr><tr><th scope="row">11</th><td>8</td><td>8</td><td>11</td></tr><tr><th scope="row">12</th><td>9</td><td>11</td><td>9</td></tr><tr><th scope="row">13</th><td>10</td><td>6</td><td>7</td></tr><tr><th scope="row">14</th><td>11</td><td>10</td><td>5</td></tr></tbody></table>
+                  </div>
+                  <div class="rank-pair">
+                    <h4>Calcula el aporte de un par</h4>
+                    <p>Para x = <strong id="rank-pair-x">14</strong>, el rango de X es <strong id="rank-pair-rx">11</strong>.</p>
+                    <div class="pair-calculation-control" hidden><label for="rank-pair-choice">Elige otro x para este cálculo</label><select id="rank-pair-choice" autocomplete="off"><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14" selected>14</option></select></div>
+                    <div class="pearson-calculation-grid rank-pair-grid">
+                      <section class="rank-pair-card" aria-label="Aporte del par en A">
+                        <h4>Ejemplo A</h4>
+                        <p>Rango de Y: <strong class="rank-pair-ry">10</strong></p>
+                        <p>d = <strong class="rank-pair-d">11 − 10 = 1</strong></p>
+                        <p>d² = <strong class="rank-pair-square">1</strong></p>
+                        <p class="pearson-calculation-result"><strong class="rank-pair-fraction">1 de 40</strong> · <strong class="rank-pair-percent">2,50 %</strong></p>
+                        <progress class="rank-pair-bar" value="1" max="40" aria-label="Aporte de A a la suma de cuadrados"></progress>
+                      </section>
+                      <section class="rank-pair-card" aria-label="Aporte del par en B">
+                        <h4>Ejemplo B</h4>
+                        <p>Rango de Y: <strong class="rank-pair-ry">5</strong></p>
+                        <p>d = <strong class="rank-pair-d">11 − 5 = 6</strong></p>
+                        <p>d² = <strong class="rank-pair-square">36</strong></p>
+                        <p class="pearson-calculation-result"><strong class="rank-pair-fraction">36 de 68</strong> · <strong class="rank-pair-percent">52,94 %</strong></p>
+                        <progress class="rank-pair-bar" value="36" max="68" aria-label="Aporte de B a la suma de cuadrados"></progress>
+                      </section>
+                    </div>
+                    <p id="rank-pair-status" role="status" aria-atomic="true" class="lab-sr"></p>
+                    <p>Las barras muestran qué fracción de Σd² aporta este par; no son porcentajes de correlación. Suma los 11 cuadrados para obtener el total. Elegir otro x aquí no elimina datos ni cambia r<sub>s</sub>, las gráficas o las otras selecciones.</p>
+                  </div>
+                </details>
+                <details class="pearson-rank-table-detail pearson-ties-demo">
+                  <summary>¿Cómo calculo Spearman si hay empates?</summary>
+                  <p>Prueba cuatro pares nuevos. Tres valores de X son iguales (10), por lo que comparten los rangos 1, 2 y 3. Cada uno recibe el promedio (1 + 2 + 3)/3 = 2. El valor 40 recibe rango 4.</p>
+                  <div class="pearson-rank-scroll" tabindex="0" role="region" aria-label="Tabla de rangos con empates; desplaza si hace falta">
+                    <table class="pearson-ties-table"><caption>Datos originales y rangos promedio</caption><thead><tr><th scope="col">X</th><th scope="col">Y</th><th scope="col">Rango X</th><th scope="col">Rango Y</th></tr></thead><tbody>
+                      <tr><td>10</td><td>1</td><td>2</td><td>1</td></tr>
+                      <tr><td>10</td><td>2</td><td>2</td><td>2</td></tr>
+                      <tr><td>10</td><td>3</td><td>2</td><td>3</td></tr>
+                      <tr><td>40</td><td>4</td><td>4</td><td>4</td></tr>
+                    </tbody></table>
+                  </div>
+                  <div class="pearson-calculation-grid">
+                    <section class="pearson-rank-card" aria-label="Cálculo válido con rangos promedio">
+                      <h4>Correcto · Pearson de los rangos</h4>
+                      <p>Media de ambos rangos: 2,5. Sumas centradas: S<sub>xx</sub> = 3, S<sub>yy</sub> = 5, S<sub>xy</sub> = 3.</p>
+                      <p class="pearson-calculation-result">r<sub>s</sub> = 3/√15 ≈ <strong>0,774597</strong></p>
+                    </section>
+                    <section class="pearson-rank-card pearson-ties-invalid" aria-label="Fórmula abreviada no válida con empates">
+                      <h4>No aplicar aquí · Atajo sin empates</h4>
+                      <p>Σd² = 1 + 0 + 1 + 0 = 2. Sustituir en el atajo produce:</p>
+                      <p class="pearson-calculation-result">1 − 6(2)/[4(4² − 1)] = <strong>0,800000</strong></p>
+                      <p>Ese resultado no coincide con el coeficiente de Spearman correcto.</p>
+                    </section>
+                  </div>
+                  <div class="pearson-example-download"><a href="data:text/csv;charset=utf-8;base64,77u/WDtZO1JhbmdvIFg7UmFuZ28gWQ0KMTA7MTsyOzENCjEwOzI7MjsyDQoxMDszOzI7Mw0KNDA7NDs0OzQNCg==" download="spearman-empates.csv">Descargar rangos con empates (CSV)</a><p>Importa con punto y coma. En Excel, <code>=COEF.DE.CORREL(C2:C5;D2:D5)</code> calcula Spearman a partir de los rangos promedio: aproximadamente 0,774597.</p></div>
+                  <p><strong>Regla:</strong> cuando hay empates, usa los rangos promedio y calcula Pearson sobre esos rangos. Si todos los valores de una variable son iguales, sus rangos también lo son y el coeficiente no está definido. Este ejemplo es independiente de A y B.</p>
+                </details>
+                <p>Son coeficientes descriptivos de los datos, no una prueba inferencial. Esta comparación no cambia las gráficas ni la selección de x.</p>
+              </details>
             </div>
-            <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
+            <div class="pearson-return-actions" hidden>
+              <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
+              <button type="button" class="pearson-index-return" aria-controls="pearson-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button>
+            </div>
           </details>
           <details class="pearson-fit-summary" id="pearson-fit-summary">
             <summary>Ver las rectas calculadas y el R²</summary>
@@ -668,9 +1044,36 @@
               </div>
               <p>Los dos errores globales son casi iguales, pero sus patrones son distintos. RMSE resume la magnitud de los residuos, no su distribución. Aquí se calcula sobre los 11 datos del ajuste; no es una medida de error en datos nuevos ni la desviación residual que divide por n − 2.</p>
             </details>
+            <details class="fit-heldout-detail">
+              <summary>¿Una curva siempre predice mejor?</summary>
+              <p>Comparamos la recta (a + bx) con una curva cuadrática (a + bx + cx²), ambas de mínimos cuadrados con intercepto. Para probar cada modelo: ajusta con 10 datos, predice el punto oculto y repite 11 veces, una por cada par.</p>
+              <p>RMSE = √(promedio de los 11 errores al cuadrado). Valores en unidades de Y, <strong>recta → cuadrática</strong>; menor es mejor. Se redondea después de calcular.</p>
+              <div class="fit-summary-grid fit-heldout-grid">
+                <section class="fit-summary-card fit-heldout-card" aria-label="Comparación de error del ejemplo A">
+                  <h4>Ejemplo A</h4>
+                  <p>En los datos del ajuste:</p>
+                  <p class="fit-heldout-values"><strong class="fit-heldout-train-line">1,118550</strong> <span aria-hidden="true">→</span><span class="lab-sr">a</span> <strong class="fit-heldout-train-curve">1,083128</strong></p>
+                  <p>Con cada punto oculto:</p>
+                  <p class="fit-heldout-values"><strong class="fit-heldout-test-line">1,367787</strong> <span aria-hidden="true">→</span><span class="lab-sr">a</span> <strong class="fit-heldout-test-curve">1,398117</strong></p>
+                  <p class="fit-heldout-result"><strong>Aumenta el error al predecir.</strong> La curva ajusta un poco mejor, pero predice peor los puntos ocultos.</p>
+                </section>
+                <section class="fit-summary-card fit-heldout-card" aria-label="Comparación de error del ejemplo B">
+                  <h4>Ejemplo B</h4>
+                  <p>En los datos del ajuste:</p>
+                  <p class="fit-heldout-values"><strong class="fit-heldout-train-line">1,119102</strong> <span aria-hidden="true">→</span><span class="lab-sr">a</span> <strong class="fit-heldout-train-curve">0,001426</strong></p>
+                  <p>Con cada punto oculto:</p>
+                  <p class="fit-heldout-values"><strong class="fit-heldout-test-line">1,484648</strong> <span aria-hidden="true">→</span><span class="lab-sr">a</span> <strong class="fit-heldout-test-curve">0,001764</strong></p>
+                  <p class="fit-heldout-result"><strong>Disminuye el error al predecir.</strong> La forma curva también mejora las predicciones de puntos ocultos.</p>
+                </section>
+              </div>
+              <p>Esta validación dejando uno fuera usa solo los 11 pares originales: no prueba el rendimiento en otra población ni al extrapolar. Es distinta de «Omitir un dato», que recalcula r, no una predicción. Las rectas, las gráficas y los datos originales no cambian.</p>
+            </details>
             <p>Las ecuaciones están redondeadas a cuatro decimales. En el simulador y las gráficas de residuos usamos la misma recta aproximada ŷ = 3 + 0,5x para facilitar la comparación.</p>
             <p>Un R² parecido no garantiza un ajuste de la misma calidad en todos los puntos, ni demuestra causalidad. Observa las gráficas y los residuos antes de interpretar el modelo.</p>
-            <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
+            <div class="pearson-return-actions" hidden>
+              <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
+              <button type="button" class="pearson-index-return" aria-controls="pearson-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button>
+            </div>
           </details>
           <details class="pearson-sensitivity" id="pearson-sensitivity">
             <summary>¿Qué pasa si omitimos un dato?</summary>
@@ -711,7 +1114,10 @@
               <p>La marca indica sensibilidad, no que el dato sea incorrecto. <span class="sensitivity-static-note">La tabla no cambia el experimento de arriba.</span><span class="sensitivity-row-hint" hidden>Elige cualquier valor de x en la primera columna para ver el cálculo de esa omisión arriba. El borde y el subrayado señalan la omisión actual.</span></p>
             </details>
             <p>Los cambios se calculan antes de redondear a seis decimales. Este es un análisis de sensibilidad, no una justificación para eliminar datos: excluir una observación requiere razones independientes de que mejore r.</p>
-            <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
+            <div class="pearson-return-actions" hidden>
+              <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
+              <button type="button" class="pearson-index-return" aria-controls="pearson-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button>
+            </div>
           </details>
           <details class="pearson-data" id="pearson-data"><summary>Ver los 11 pares de datos</summary>
             <p class="pearson-row-picker-hint" hidden>Elige un valor de X en la tabla para activar la recta y comparar ese punto en ambas gráficas.</p>
@@ -736,7 +1142,10 @@
               </div>
               <p>Configura seis decimales para distinguirlos. Comprueba que todos los datos sean números: Excel puede omitir los textos al calcular r.</p>
             </details>
-            <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
+            <div class="pearson-return-actions" hidden>
+              <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
+              <button type="button" class="pearson-index-return" aria-controls="pearson-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button>
+            </div>
           </details>
           <details class="pearson-residual-details" id="pearson-residual-details"><summary>Ver gráficas de residuos</summary>
             <p>Restamos la predicción aproximada (3 + 0,5x) a cada dato observado. La línea de cero corresponde a una predicción exacta; arriba, el dato es mayor que la predicción; abajo, menor.</p>
@@ -773,7 +1182,10 @@
             <button type="button" id="residual-table-return" hidden>Cambiar x en residuos <span aria-hidden="true">↑</span></button>
             <button type="button" id="residual-download" hidden aria-describedby="residual-download-help">Descargar residuos CSV</button>
             <p id="residual-download-help" hidden>Incluye los 11 valores de x, la predicción 3 + 0,5x y ambos residuos. El CSV original de los datos observados sigue disponible por separado.</p>
-            <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
+            <div class="pearson-return-actions" hidden>
+              <button type="button" class="pearson-controls-return" hidden>Volver a los controles de Pearson <span aria-hidden="true">↑</span></button>
+              <button type="button" class="pearson-index-return" aria-controls="pearson-index-links">Ir a otro apartado <span aria-hidden="true">↑</span></button>
+            </div>
           </details>
           <p class="pearson-source">Fuente de los datos: <a href="https://www.itl.nist.gov/div898/handbook/eda/section1/eda16.htm">ejemplo de Anscombe publicado por NIST</a>.</p>
           <a class="pearson-return" href="#proyectos">Volver a proyectos <span aria-hidden="true">↑</span></a>
@@ -804,6 +1216,7 @@
               Exploro aplicaciones web, programación con C++ y prototipos con Arduino. Mi objetivo
               es transformar lo que aprendo en proyectos útiles, claros y bien documentados.
             </p>
+            <div class="about-actions">
             <a class="text-link" href="#contacto"
               >Conectemos <svg class="icon"><use href="#arrow" /></svg
             ></a>
@@ -811,6 +1224,33 @@
             <div class="about-related">
               <a class="related-site" href="https://pagina-web-paulinter.onrender.com/">Visitar mi página de creador <span aria-hidden="true">→</span></a>
             </div>
+            </div>
+            <details class="portfolio-qr">
+              <summary>Compartir mi portafolio con un QR</summary>
+              <div class="portfolio-qr-content">
+                <svg class="portfolio-qr-code" width="185" height="185" viewBox="0 0 37 37" role="img" aria-label="Código QR del portafolio de Paulinter" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect width="37" height="37" fill="#ffffff"/><path d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM20 5h1v1h-1zM21 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM29 7h1v1h-1zM30 7h1v1h-1zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM23 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM18 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM26 12h1v1h-1zM29 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM25 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM32 13h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM30 14h1v1h-1zM31 14h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM28 15h1v1h-1zM32 15h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM29 16h1v1h-1zM30 16h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM14 17h1v1h-1zM17 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM26 17h1v1h-1zM30 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM32 18h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM22 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM31 19h1v1h-1zM5 20h1v1h-1zM7 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM14 20h1v1h-1zM16 20h1v1h-1zM19 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM31 20h1v1h-1zM5 21h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM27 21h1v1h-1zM29 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM14 22h1v1h-1zM19 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM30 22h1v1h-1zM7 23h1v1h-1zM8 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM16 23h1v1h-1zM19 23h1v1h-1zM21 23h1v1h-1zM23 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM30 23h1v1h-1zM5 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM29 24h1v1h-1zM30 24h1v1h-1zM12 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM17 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM22 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM29 25h1v1h-1zM30 25h1v1h-1zM31 25h1v1h-1zM32 25h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM31 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM13 27h1v1h-1zM15 27h1v1h-1zM22 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM31 27h1v1h-1zM32 27h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM21 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM4 29h1v1h-1zM6 29h1v1h-1zM7 29h1v1h-1zM8 29h1v1h-1zM10 29h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM16 29h1v1h-1zM18 29h1v1h-1zM19 29h1v1h-1zM20 29h1v1h-1zM23 29h1v1h-1zM24 29h1v1h-1zM25 29h1v1h-1zM27 29h1v1h-1zM28 29h1v1h-1zM29 29h1v1h-1zM32 29h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM12 30h1v1h-1zM13 30h1v1h-1zM14 30h1v1h-1zM17 30h1v1h-1zM18 30h1v1h-1zM20 30h1v1h-1zM21 30h1v1h-1zM22 30h1v1h-1zM25 30h1v1h-1zM27 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h1v1h-1zM15 31h1v1h-1zM17 31h1v1h-1zM18 31h1v1h-1zM19 31h1v1h-1zM20 31h1v1h-1zM22 31h1v1h-1zM24 31h1v1h-1zM28 31h1v1h-1zM29 31h1v1h-1zM31 31h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM7 32h1v1h-1zM8 32h1v1h-1zM9 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM14 32h1v1h-1zM15 32h1v1h-1zM17 32h1v1h-1zM22 32h1v1h-1zM23 32h1v1h-1zM24 32h1v1h-1zM25 32h1v1h-1zM26 32h1v1h-1zM27 32h1v1h-1zM29 32h1v1h-1zM31 32h1v1h-1z" fill="#000000"/></svg>
+                <div class="portfolio-qr-info"><p>Escanea con la cámara de otro dispositivo para abrir el portafolio completo, sin activar ningún filtro.</p>
+                  <a href="https://pagina-web-beta.onrender.com/" target="_blank" rel="noopener noreferrer" aria-describedby="external-new-tab">pagina-web-beta.onrender.com <span aria-hidden="true">↗</span></a>
+                  <div class="portfolio-qr-share" hidden>
+                    <div class="portfolio-qr-actions">
+                      <button type="button" id="portfolio-qr-scan-trigger" aria-haspopup="dialog" aria-controls="portfolio-qr-scan" hidden>Modo escaneo</button>
+                      <button type="button" id="share-portfolio-qr" hidden>Compartir con otra app</button>
+                      <button type="button" id="copy-portfolio-qr" aria-label="Copiar enlace del portafolio">Copiar enlace</button>
+                    </div>
+                    <p id="portfolio-qr-copy-status" class="project-share-status" role="status" aria-atomic="true"></p>
+                    <div class="project-share-manual" hidden>
+                      <label for="portfolio-qr-copy-url">Enlace del portafolio</label>
+                      <textarea id="portfolio-qr-copy-url" rows="2" readonly spellcheck="false" aria-describedby="portfolio-qr-copy-help"></textarea>
+                      <p id="portfolio-qr-copy-help" class="manual-copy-help">Toca el campo para seleccionar todo y elige Copiar. Con teclado, usa Ctrl+C (Cmd+C en Mac).</p>
+                    </div>
+                  </div>
+                  <div class="portfolio-qr-download-row"><a id="download-portfolio-qr" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAuQAAALkAQAAAABv3x3IAAADNElEQVR42u3dO47cMAwAUCrYXr5B7n+s3MA+AVNYY0uyZ7ZaBIifisH49wo2BGVKLhk/N7Zf8ZODTqfT6XQ6nU6n0+l0Op1Op9PpdDqdTqfT/5Fe5rFElLL0Vy83L/ePiTudTqfTn6l/9Qd17Q5aEt3K/EiJiMjulrvHxJ1Op9Pp9L4OjYiI3Md6XF3aubflq7jT6XQ6nf5utPRZM/sMu7Vz4k6n0+l0+jC+Pl/O2FoN2s/v1oyIrUSKO51Op9Ppn/LqfarcltcL1brG+c61HK9WU9zpdDqdTp/y6l2PUs3jZx3Pre9bm8SdTqfT6Y/Pq9/N6m6l+8njiRR3Op1Op9OPbHqMsxXpbABuF4Zz07Otq2k9bumanMSdTqfT6erV7vDSrTSc6+eBa+4/1q/S6XQ6Xb3alaXZr5/pV9fUo6StfXF7FqiTp16l0+l0+uPr1RJ13VfX5FiWZvd+9Vrhtsei7xEWdzqdTqc/vl6dKtLzvelZufaHOW4YUadz4k6n0+n0B+fVejOX+7YzaR37lvIyLSyv0ul0Ov1x+vv9lqZN9fuVrNO+EHvf0irudDqdTlev5s04L9z/u04VTzWsepVOp9Pp9H0//a2U/os1NbN9p6ZmtqvrcfP0rLjT6XQ6/dn6dR74tQa1bbm/lb0VOI9dltrs7zDxm7EtUcSdTqfT6fLqa5QxpZZuI4jXpg+vHNpn0NI9O79kFXc6nU6nPzav5m1KjbhZl9on12mxq7jT6XQ6XV7dx7ZEjh2/w14RZb96Jty+XhV3Op1Op9Pv+4E/7MVfb/qBh50PrV+l0+l0urw658Y4cmjcf96mv2W4zzobOp1Op9PnSvOaZu8XscblA3JtUY640+l0Ov2J+rzOZtpl6fV+tTX7nt3CLe2encF17dqdxJ1Op9Pp8urNOPuB+3M1I/bVrTGucw3fs6HT6XQ6/ZtRyhKR+adtvxSxlVLK72MLw2hzw8MUsLjT6XQ6Xb0616atBH0Vo+ce+6WrXLvtJMoIiDudTqfTH5xXt8sy1MtuENPNw+YQ4k6n0+n0p+slfxDfxJ1Op9PpdDqdTqfT6XQ6nU6n0+l0Op1Op/8/+l+4ZGbaEEDnJwAAAABJRU5ErkJggg==" download="Paulinter-Portafolio-QR.png">Guardar QR (PNG)</a></div>
+                  <p class="portfolio-qr-print-note">Si lo dejas abierto al imprimir o guardar el portafolio como PDF, se incluye el QR.</p>
+                </div>
+                <span class="portfolio-qr-print-label">Escanea el portafolio</span>
+              </div>
+              <button type="button" class="portfolio-qr-close" hidden aria-keyshortcuts="Escape">Cerrar QR <span aria-hidden="true">↑</span></button>
+            </details>
             <div class="about-principles">
               <span>01. Aprender</span><span>02. Construir</span><span>03. Compartir</span>
             </div>
@@ -885,7 +1325,7 @@
             <p class="copy-feedback" role="status"></p>
             <div class="copy-manual" hidden>
               <label for="copy-value">Correo para copiar</label>
-              <input id="copy-value" type="text" readonly aria-describedby="contact-copy-help">
+              <textarea id="copy-value" rows="2" wrap="soft" readonly spellcheck="false" autocomplete="off" aria-describedby="contact-copy-help"></textarea>
               <small class="manual-copy-help" id="contact-copy-help">Toca el campo para seleccionar todo y elige Copiar. Con teclado, usa Ctrl+C (Cmd+C en Mac).</small>
             </div>
             <a
@@ -939,17 +1379,23 @@
               /><span class="field-error" id="email-error" hidden></span></label>
             </div>
             <p class="form-help" id="email-format">Usa un correo con dominio completo, como hola@ejemplo.com.</p>
-            <label for="mensaje"
-              ><span id="mensaje-label">Tu mensaje</span><textarea
+            <div class="contact-message-field">
+              <div class="contact-message-heading">
+                <label for="mensaje" id="mensaje-label">Tu mensaje</label>
+                <button type="button" id="message-expand" aria-controls="mensaje" aria-expanded="false" hidden>Ampliar campo</button>
+              </div>
+              <textarea
                 id="mensaje" aria-labelledby="mensaje-label"
                 aria-describedby="contact-privacy message-limit message-limit-detail"
                 name="mensaje"
                 placeholder="Tengo una idea para…"
                 maxlength="4000"
                 required
-              ></textarea><span class="field-error" id="mensaje-error" hidden></span></label>
+              ></textarea><span class="field-error" id="mensaje-error" hidden></span>
+            </div>
+            <progress class="message-budget" id="message-budget" max="4000" value="0" aria-hidden="true" hidden></progress>
             <p class="message-limit" id="message-limit">Máximo: <span class="message-count-number">4000</span> caracteres.</p>
-            <p class="message-limit-detail" id="message-limit-detail">Cada salto de línea cuenta como dos caracteres.</p>
+            <p class="message-limit-detail" id="message-limit-detail">Cada salto de línea cuenta como dos caracteres. Algunos símbolos, como 😀, también ocupan dos o más.</p>
             <span id="message-limit-status" role="status"></span>
             <div class="contact-error-summary" hidden>
               <p id="contact-error-count" role="status" aria-atomic="true"></p>
@@ -985,7 +1431,14 @@
       </header>
       <div class="dialog-content" tabindex="0" role="region" aria-labelledby="dialog-title">
         <p class="section-label" id="dialog-category"></p>
-        <h2 id="dialog-title"></h2>
+        <h2 id="dialog-title" tabindex="-1"></h2>
+        <nav class="dialog-browse-top" aria-label="Recorrer proyectos desde el encabezado" hidden>
+          <p id="dialog-top-position"></p>
+          <div class="dialog-browse-actions">
+            <button type="button" class="button" id="dialog-top-prev"><span aria-hidden="true">←</span> Anterior</button>
+            <button type="button" class="button" id="dialog-top-next">Siguiente <span aria-hidden="true">→</span></button>
+          </div>
+        </nav>
         <p id="dialog-description"></p>
         <ul id="dialog-details"></ul>
         <div class="dialog-visit" role="group" aria-label="Explorar el proyecto" hidden>
@@ -1008,13 +1461,30 @@
           <p id="dialog-share-status" role="status" aria-atomic="true"></p>
           <div class="dialog-share-manual" hidden>
             <label for="dialog-share-url">Enlace directo a este proyecto</label>
-            <input type="url" id="dialog-share-url" readonly autocomplete="off" spellcheck="false" aria-describedby="dialog-share-help">
+            <textarea id="dialog-share-url" rows="3" wrap="soft" readonly autocomplete="off" spellcheck="false" aria-describedby="dialog-share-help"></textarea>
             <small class="manual-copy-help" id="dialog-share-help">Toca el campo para seleccionar todo y elige Copiar. Con teclado, usa Ctrl+C (Cmd+C en Mac).</small>
+          <button type="button" id="share-card-manual" class="manual-native-share" hidden>Compartir con otra app</button>
             <a id="dialog-share-open-public" class="preview-open-public" target="_blank" rel="noopener noreferrer" aria-describedby="external-new-tab" hidden>Abrir tarjeta publicada <span aria-hidden="true">↗</span></a>
           </div>
         </div>
+        <nav class="dialog-browse" aria-label="Recorrer proyectos del filtro" hidden>
+          <p id="dialog-browse-position"></p>
+          <div class="dialog-browse-actions">
+            <button type="button" class="button" id="dialog-prev"><span aria-hidden="true">←</span> Anterior</button>
+            <button type="button" class="button" id="dialog-next">Siguiente <span aria-hidden="true">→</span></button>
+          </div>
+        </nav>
 
       </div>
     </dialog>
+    <dialog id="portfolio-qr-scan" aria-labelledby="portfolio-qr-scan-title" aria-describedby="portfolio-qr-scan-help">
+      <header class="portfolio-scan-header"><button type="button" id="portfolio-qr-scan-close" autofocus aria-label="Cerrar modo escaneo">Cerrar <span aria-hidden="true">×</span></button></header>
+      <div class="portfolio-scan-body">
+        <svg class="portfolio-scan-code" width="444" height="444" viewBox="0 0 37 37" role="img" aria-label="Código QR del portafolio de Paulinter" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect width="37" height="37" fill="#ffffff"/><path d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM20 5h1v1h-1zM21 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM29 7h1v1h-1zM30 7h1v1h-1zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM23 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM18 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM26 12h1v1h-1zM29 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM25 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM32 13h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM30 14h1v1h-1zM31 14h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM28 15h1v1h-1zM32 15h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM29 16h1v1h-1zM30 16h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM14 17h1v1h-1zM17 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM26 17h1v1h-1zM30 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM32 18h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM22 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM31 19h1v1h-1zM5 20h1v1h-1zM7 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM14 20h1v1h-1zM16 20h1v1h-1zM19 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM31 20h1v1h-1zM5 21h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM27 21h1v1h-1zM29 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM14 22h1v1h-1zM19 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM30 22h1v1h-1zM7 23h1v1h-1zM8 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM16 23h1v1h-1zM19 23h1v1h-1zM21 23h1v1h-1zM23 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM30 23h1v1h-1zM5 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM29 24h1v1h-1zM30 24h1v1h-1zM12 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM17 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM22 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM29 25h1v1h-1zM30 25h1v1h-1zM31 25h1v1h-1zM32 25h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM31 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM13 27h1v1h-1zM15 27h1v1h-1zM22 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM31 27h1v1h-1zM32 27h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM21 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM4 29h1v1h-1zM6 29h1v1h-1zM7 29h1v1h-1zM8 29h1v1h-1zM10 29h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM16 29h1v1h-1zM18 29h1v1h-1zM19 29h1v1h-1zM20 29h1v1h-1zM23 29h1v1h-1zM24 29h1v1h-1zM25 29h1v1h-1zM27 29h1v1h-1zM28 29h1v1h-1zM29 29h1v1h-1zM32 29h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM12 30h1v1h-1zM13 30h1v1h-1zM14 30h1v1h-1zM17 30h1v1h-1zM18 30h1v1h-1zM20 30h1v1h-1zM21 30h1v1h-1zM22 30h1v1h-1zM25 30h1v1h-1zM27 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h1v1h-1zM15 31h1v1h-1zM17 31h1v1h-1zM18 31h1v1h-1zM19 31h1v1h-1zM20 31h1v1h-1zM22 31h1v1h-1zM24 31h1v1h-1zM28 31h1v1h-1zM29 31h1v1h-1zM31 31h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM7 32h1v1h-1zM8 32h1v1h-1zM9 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM14 32h1v1h-1zM15 32h1v1h-1zM17 32h1v1h-1zM22 32h1v1h-1zM23 32h1v1h-1zM24 32h1v1h-1zM25 32h1v1h-1zM26 32h1v1h-1zM27 32h1v1h-1zM29 32h1v1h-1zM31 32h1v1h-1z" fill="#000000"/></svg>
+        <h2 id="portfolio-qr-scan-title">Escanea el QR</h2>
+        <p id="portfolio-qr-scan-help">Usa la cámara de otro dispositivo para abrir el portafolio completo de Paulinter.</p>
+      </div>
+    </dialog>
+
 </body>
 </html>

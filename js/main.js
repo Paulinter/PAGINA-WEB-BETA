@@ -170,6 +170,7 @@ const filterManual = filterUrl.closest('.project-share-manual');
 // A pending clipboard permission can resolve after the visitor has scrolled away.
 // Keep the manual alternative available without pulling them back to the old section.
 function canFocusCopyFallback(button) {
+  if (document.querySelector("#portfolio-qr-scan[open]")) return false;
   if (document.activeElement !== button && document.activeElement !== document.body) return false;
   const rect = button.getBoundingClientRect();
   const viewport = window.visualViewport;
@@ -196,16 +197,22 @@ const portfolioCopyControls = [
   ['.copy-email', '.copy-feedback'],
   ['#copy-pearson-link', '#pearson-share-status'],
   ['#copy-pearson-example', '#pearson-example-status'],
+  ['#copy-portfolio-qr', '#portfolio-qr-copy-status'],
+  ['#share-portfolio-qr', '#portfolio-qr-copy-status'],
+  ['#share-filter-manual', '#project-share-status'],
+  ['#share-card-manual', '#dialog-share-status'],
+  ['#share-pearson-manual', '#pearson-share-status'],
+  ['#share-pearson-example-manual', '#pearson-example-status'],
 ].map(([button, feedback]) => ({
   button: document.querySelector(button), feedback: document.querySelector(feedback)
 })).filter(control => control.button && control.feedback);
-function beginPortfolioCopy(button, label) {
+function beginPortfolioCopy(button, label, verb = 'Copiando') {
   if (portfolioCopyPending) return false;
   portfolioCopyPending = {button, label};
   for (const control of portfolioCopyControls) {
     control.button.setAttribute('aria-disabled', 'true');
     if (control.button === button) control.button.setAttribute('aria-busy', 'true');
-    control.feedback.textContent = 'Copiando ' + label + '…';
+    control.feedback.textContent = verb + ' ' + label + '…';
   }
   return true;
 }
@@ -217,6 +224,156 @@ function endPortfolioCopy() {
     feedback.textContent = '';
   }
 }
+
+// The QR copy is a sixth participant in the page-wide clipboard lock.
+const portfolioQrCopy = document.getElementById('copy-portfolio-qr');
+const portfolioQrDetails = portfolioQrCopy.closest('details');
+const portfolioQrStatus = document.getElementById('portfolio-qr-copy-status');
+const portfolioQrField = document.getElementById('portfolio-qr-copy-url');
+const portfolioQrManual = portfolioQrField.closest('.project-share-manual');
+const portfolioQrAddress = portfolioQrDetails.querySelector('.portfolio-qr-info a').href;
+portfolioQrCopy.closest('.portfolio-qr-share').hidden = false;
+// Move the existing download control into the action group only with JS.
+// Its original row remains available without JS.
+const portfolioQrDownload = document.getElementById('download-portfolio-qr');
+const portfolioQrDownloadRow = portfolioQrDownload.parentElement;
+portfolioQrCopy.parentElement.append(portfolioQrDownload);
+portfolioQrDownloadRow.hidden = true;
+let portfolioQrGeneration = 0;
+new MutationObserver(records => {
+  if (!records.some(record => record.oldValue !== null)) return;
+  portfolioQrGeneration++;
+  portfolioQrManual.hidden = true;
+  portfolioQrField.value = '';
+  if (!portfolioCopyPending) portfolioQrStatus.textContent = '';
+}).observe(portfolioQrDetails, {attributes: true, attributeFilter: ['open'], attributeOldValue: true});
+portfolioQrCopy.addEventListener('click', async () => {
+  if (portfolioCopyPending || !portfolioQrDetails.open || dialog.open) return;
+  const request = ++portfolioQrGeneration;
+  const manual = () => {
+    if (request !== portfolioQrGeneration || !portfolioQrDetails.open) return;
+    portfolioQrField.value = portfolioQrAddress;
+    portfolioQrManual.hidden = false;
+    portfolioQrStatus.textContent = 'Copia el enlace manualmente.';
+    if (canFocusCopyFallback(portfolioQrCopy) && !dialog.open) {
+      portfolioQrField.focus();
+      portfolioQrField.select();
+    }
+  };
+  if (localPreview) { manual(); return; }
+  if (!beginPortfolioCopy(portfolioQrCopy, 'el enlace del portafolio')) return;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(portfolioQrAddress);
+    copied = true;
+  } catch {
+    // Keep the exact public address usable if clipboard permission is denied.
+  } finally {
+    endPortfolioCopy();
+  }
+  if (request !== portfolioQrGeneration || !portfolioQrDetails.open) return;
+  if (copied) {
+    if (document.activeElement === portfolioQrField) portfolioQrCopy.focus({preventScroll: true});
+    portfolioQrManual.hidden = true;
+    portfolioQrStatus.textContent = 'Enlace del portafolio copiado.';
+  } else if (!dialog.open) manual();
+});
+
+
+
+// On a compatible browser, open the device picker for the public root only.
+// No form values, project filters or lab parameters are shared.
+const portfolioQrNative = document.getElementById('share-portfolio-qr');
+if (!localPreview && typeof navigator.share === 'function') {
+  portfolioQrNative.hidden = false;
+  portfolioQrNative.addEventListener('click', async () => {
+    if (portfolioCopyPending || !portfolioQrDetails.open || dialog.open) return;
+    const request = ++portfolioQrGeneration;
+    const pageAddress = location.href;
+    if (!beginPortfolioCopy(portfolioQrNative, 'el enlace del portafolio', 'Compartiendo')) return;
+    let failure = false;
+    try {
+      await navigator.share({title: 'Portafolio de Paulinter', text: 'Conoce el portafolio de Paulinter.', url: portfolioQrAddress});
+    } catch (error) {
+      failure = error?.name !== 'AbortError';
+    } finally {
+      endPortfolioCopy();
+    }
+    if (!failure || request !== portfolioQrGeneration || !portfolioQrDetails.open || dialog.open ||
+        pageAddress !== location.href) return;
+    portfolioQrField.value = portfolioQrAddress;
+    portfolioQrManual.hidden = false;
+    portfolioQrStatus.textContent = 'No se abrió el menú de compartir. Copia el enlace manualmente.';
+    if (canFocusCopyFallback(portfolioQrNative)) {
+      portfolioQrField.focus();
+      portfolioQrField.select();
+    }
+  });
+}
+
+// A QR enlarged by the user's text settings can become taller than the
+// viewport. Close from its end, or Escape, and visibly restore the summary.
+const portfolioQrSummary = portfolioQrDetails.querySelector('summary');
+const portfolioQrContent = portfolioQrDetails.querySelector('.portfolio-qr-content');
+const portfolioQrClose = portfolioQrDetails.querySelector('.portfolio-qr-close');
+function closePortfolioQr() {
+  if (!portfolioQrDetails.open) return;
+  portfolioQrDetails.open = false;
+  portfolioQrSummary.focus({preventScroll: true});
+  const oversized = portfolioQrSummary.offsetHeight > (window.visualViewport?.height ?? innerHeight);
+  portfolioQrSummary.scrollIntoView({block: oversized ? 'start' : 'nearest', inline: 'nearest', behavior: 'instant'});
+}
+function syncPortfolioQrClose() {
+  const height = window.visualViewport?.height ?? innerHeight;
+  const tall = portfolioQrSummary.offsetHeight + portfolioQrContent.offsetHeight > height - 20;
+  const retainFocus = document.activeElement === portfolioQrClose;
+  portfolioQrClose.hidden = !(portfolioQrDetails.open && (tall || retainFocus));
+}
+portfolioQrClose.addEventListener('click', closePortfolioQr);
+portfolioQrDetails.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented || dialog.open || !portfolioQrDetails.open) return;
+  event.preventDefault();
+  closePortfolioQr();
+});
+portfolioQrDetails.addEventListener('toggle', syncPortfolioQrClose);
+portfolioQrClose.addEventListener('blur', syncPortfolioQrClose);
+window.addEventListener('resize', syncPortfolioQrClose);
+window.visualViewport?.addEventListener('resize', syncPortfolioQrClose);
+if (typeof ResizeObserver === 'function') {
+  const portfolioQrObserver = new ResizeObserver(syncPortfolioQrClose);
+  portfolioQrObserver.observe(portfolioQrSummary);
+  portfolioQrObserver.observe(portfolioQrContent);
+}
+syncPortfolioQrClose();
+
+// Show the same local QR more prominently without changing the current page state.
+const portfolioScan = document.getElementById('portfolio-qr-scan');
+const portfolioScanTrigger = document.getElementById('portfolio-qr-scan-trigger');
+const portfolioScanClose = document.getElementById('portfolio-qr-scan-close');
+if (typeof portfolioScan.showModal === 'function') {
+  portfolioScanTrigger.hidden = false;
+  portfolioScanTrigger.addEventListener('click', () => {
+    if (!portfolioQrDetails.open || portfolioScan.open || dialog.open) return;
+    portfolioScan.showModal();
+    portfolioScan.querySelector('.portfolio-scan-body').scrollTop = 0;
+    portfolioScanClose.focus({preventScroll:true});
+  });
+  portfolioScanClose.addEventListener('click', () => portfolioScan.close());
+  portfolioScan.addEventListener('close', () => {
+    if (portfolioScan.open) return;
+    const target = portfolioQrDetails.open ? portfolioScanTrigger : portfolioQrSummary;
+    target.focus({preventScroll:true});
+    const box = target.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = top + (viewport?.height ?? innerHeight);
+    if (box.top < top || box.bottom > bottom) target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+  });
+  portfolioQrDetails.addEventListener('toggle', () => {
+    if (!portfolioQrDetails.open && portfolioScan.open) portfolioScan.close();
+  });
+}
+
 function reportOldProjectCopy(label) {
   const message = 'Se copió ' + label + ', no el enlace actual.';
   (dialog.open ? dialogShareStatus : filterCopyStatus).textContent = message;
@@ -278,7 +435,7 @@ function renderProjectFilter(value) {
   if (selectedFilter !== value) {
     selectedFilter = value;
     copyRequest++;
-    if (document.activeElement === filterUrl) filterCopy.focus();
+    if (filterManual.contains(document.activeElement)) filterCopy.focus();
     filterManual.hidden = true;
     if (!portfolioCopyPending) filterCopyStatus.textContent = '';
   }
@@ -400,6 +557,39 @@ const dialogSite = dialog.querySelector('#dialog-site');
 const dialogPortfolioSort = dialog.querySelector('#dialog-portfolio-sort');
 const dialogPortfolioPearson = dialog.querySelector('#dialog-portfolio-pearson');
 let dialogTrigger;
+let dialogInitialTrigger;
+let dialogNavigating = false;
+const dialogBrowse = dialog.querySelector('.dialog-browse');
+const dialogPosition = dialog.querySelector('#dialog-browse-position');
+const dialogPrev = dialog.querySelector('#dialog-prev');
+const dialogNext = dialog.querySelector('#dialog-next');
+const dialogTopBrowse = dialog.querySelector('.dialog-browse-top');
+const dialogTopPosition = dialog.querySelector('#dialog-top-position');
+const dialogTopPrev = dialog.querySelector('#dialog-top-prev');
+const dialogTopNext = dialog.querySelector('#dialog-top-next');
+const visibleProjectTriggers = () => cards.filter(card => !card.hidden).map(card => card.querySelector('.project-details[data-project]'));
+function syncDialogBrowse() {
+  const visible = visibleProjectTriggers();
+  const index = visible.findIndex(button => button.dataset.project === dialogTrigger?.dataset.project);
+  dialogBrowse.hidden = index < 0;
+  dialogPosition.textContent = 'Proyecto ' + (index + 1) + ' de ' + visible.length + ' · ' + filterLabels[selectedFilter];
+  dialogPrev.disabled = index <= 0;
+  dialogNext.disabled = index < 0 || index >= visible.length - 1;
+  dialogTopBrowse.hidden = dialogBrowse.hidden;
+  dialogTopPosition.textContent = dialogPosition.textContent;
+  dialogTopPrev.disabled = dialogPrev.disabled;
+  dialogTopNext.disabled = dialogNext.disabled;
+}
+function browseProject(offset) {
+  const visible = visibleProjectTriggers();
+  const index = visible.findIndex(button => button.dataset.project === dialogTrigger?.dataset.project);
+  const next = index >= 0 ? visible[index + offset] : null;
+  if (dialog.open && next) showProject(next.dataset.project, next);
+}
+dialogPrev.addEventListener('click', () => browseProject(-1));
+dialogNext.addEventListener('click', () => browseProject(1));
+dialogTopPrev.addEventListener('click', () => browseProject(-1));
+dialogTopNext.addEventListener('click', () => browseProject(1));
 
 const dialogShare = dialog.querySelector('.dialog-share');
 const dialogShareButton = dialog.querySelector('#copy-project-card');
@@ -418,6 +608,12 @@ function resetDialogShare() {
 }
 dialogShareUrl.addEventListener('focus', () => dialogShareUrl.select());
 dialogShareUrl.addEventListener('click', () => dialogShareUrl.select());
+dialogShareUrl.addEventListener('mousedown', event => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  dialogShareUrl.focus({ preventScroll: true });
+  dialogShareUrl.select();
+});
 dialogShareButton.addEventListener('click', async () => {
   const card = dialogTrigger?.closest('.project-card');
   if (!dialog.open || !card?.id || portfolioCopyPending) return;
@@ -490,8 +686,16 @@ function showProject(key, trigger) {
   dialogTrigger = trigger;
   resetDialogShare();
   dialogShare.hidden = false;
-  dialogOpenHash = location.hash;
-  dialog.showModal();
+  syncDialogBrowse();
+  if (!dialog.open) {
+    dialogOpenHash = location.hash;
+    dialogInitialTrigger = trigger;
+    dialogNavigating = false;
+    dialog.showModal();
+  } else {
+    dialogNavigating = true;
+    dialog.querySelector('#dialog-title').focus({ preventScroll: true });
+  }
   dialog.dispatchEvent(new Event('project-opened'));
   dialog.querySelector('.dialog-content').scrollTop = 0;
   document.body.classList.add('dialog-open');
@@ -507,6 +711,7 @@ document.querySelector('.dialog-close').addEventListener('click', () => dialog.c
 for (const link of [dialogLab, dialogPortfolioSort, dialogPortfolioPearson]) {
   link.addEventListener('click', (event) => {
     if (event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) return;
+    dialogNavigating = false; // Do not compete with the link destination.
     dialog.close();
     document.body.classList.remove('dialog-open');
   });
@@ -535,17 +740,23 @@ dialog.addEventListener('close', () => {
   resetDialogShare();
   backdropPress = false;
   document.body.classList.remove('dialog-open');
-  // Native dialog close restores focus. Only fall back if focus was lost.
-  if (document.activeElement === document.body || dialog.contains(document.activeElement)) {
+  // When browsing within a dialog, native close returns to the initial card.
+  // Return to the card most recently read, unless navigation chose another target.
+  const active = document.activeElement;
+  if (dialogNavigating && active === dialogInitialTrigger && !dialogTrigger?.closest('.project-card')?.hidden) {
+    dialogTrigger?.focus();
+  } else if (active === document.body || dialog.contains(active)) {
     dialogTrigger?.focus();
   }
+  dialogNavigating = false;
 });
 // Back/Forward can change the section or filter while a project dialog is open.
 window.addEventListener('popstate', () => {
   if (!dialog.open) return;
   const sectionChanged = location.hash !== dialogOpenHash;
   const cardHidden = dialogTrigger?.closest('.project-card')?.hidden;
-  if (!sectionChanged && !cardHidden) return;
+  if (!sectionChanged && !cardHidden) { syncDialogBrowse(); return; }
+  dialogNavigating = false;
   dialog.close();
   if (sectionChanged) {
     const destination = document.getElementById((location.hash || '#inicio').slice(1));
@@ -561,6 +772,13 @@ const copyButton = document.querySelector('.copy-email');
 const copyFeedback = document.querySelector('.copy-feedback');
 const copyManual = document.querySelector('.copy-manual');
 const copyValue = document.querySelector('#copy-value');
+copyValue.addEventListener('click', () => copyValue.select());
+copyValue.addEventListener('mousedown', event => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  copyValue.focus({ preventScroll: true });
+  copyValue.select();
+});
 const contactAddress = document.querySelector('.contact-address');
 copyButton.hidden = false;
 copyButton.addEventListener('click', async () => {
@@ -593,6 +811,21 @@ copyButton.addEventListener('click', async () => {
 const form = document.querySelector('.contact-form');
 const submit = form.querySelector('[type="submit"]');
 const messageField = form.elements.mensaje;
+const messageExpand = document.getElementById('message-expand');
+if (messageExpand) {
+  function setMessageExpanded(expanded) {
+    messageField.dataset.expanded = String(expanded);
+    messageExpand.setAttribute('aria-expanded', String(expanded));
+    messageExpand.textContent = expanded ? 'Reducir campo' : 'Ampliar campo';
+    messageExpand.setAttribute('aria-label', expanded ? 'Reducir campo de mensaje' : 'Ampliar campo de mensaje');
+  }
+  // Nothing is stored, copied, submitted or cleared by resizing the field.
+  setMessageExpanded(false);
+  messageExpand.hidden = false;
+  messageExpand.addEventListener('click', () => {
+    setMessageExpanded(messageExpand.getAttribute('aria-expanded') !== 'true');
+  });
+}
 const messageLimit = document.getElementById('message-limit');
 const messageLimitStatus = document.getElementById('message-limit-status');
 const messageCount = document.createElement('span');
@@ -600,24 +833,32 @@ messageCount.className = 'message-count-number';
 const remainingCount = document.createElement('span');
 remainingCount.className = 'message-count-number';
 const maxMessage = messageField.maxLength;
+const messageBudget = document.getElementById('message-budget');
+messageBudget.max = maxMessage;
+messageBudget.hidden = false;
 let messageLimitState = '';
 const overLimitNote = document.createElement('span');
 messageLimit.replaceChildren(messageCount, document.createTextNode(' de '), remainingCount, document.createTextNode(' caracteres.'), overLimitNote);
 function updateMessageCount() {
   // Native form serialization uses CRLF for each line break; the server checks the submitted length.
   const count = messageField.value.replace(/\n/g, '\r\n').length;
-  const state = count > maxMessage ? 'over' : count === maxMessage ? 'at' : '';
+  const state = count > maxMessage ? 'over' : count === maxMessage ? 'at' : count >= maxMessage - 200 ? 'near' : '';
   messageCount.textContent = count;
   remainingCount.textContent = maxMessage;
   const excess = count - maxMessage;
-  overLimitNote.textContent = state === 'over' ? ' Reduce el mensaje en ' + excess + (excess === 1 ? ' carácter.' : ' caracteres.') : '';
-  messageLimit.classList.toggle('at-limit', state !== '');
+  const left = Math.max(0, -excess);
+  overLimitNote.textContent = state === 'over' ? ' Reduce el mensaje en ' + excess + (excess === 1 ? ' carácter.' : ' caracteres.')
+    : ' ' + (left === 1 ? 'Queda 1 carácter.' : 'Quedan ' + left + ' caracteres.');
+  messageBudget.value = Math.min(count, maxMessage);
+  messageBudget.dataset.state = state;
+  messageLimit.classList.toggle('at-limit', state === 'at' || state === 'over');
+  messageLimit.classList.toggle('near-limit', state === 'near');
   messageLimit.classList.toggle('over-limit', state === 'over');
   messageField.setCustomValidity(state === 'over'
     ? 'Reduce el mensaje a un máximo de ' + maxMessage + ' caracteres, contando los saltos de línea.'
     : messageField.value && !messageField.value.trim() ? 'Escribe algo más que espacios.' : '');
   if (state !== messageLimitState) {
-    messageLimitStatus.textContent = state === 'over' ? 'Superaste el límite. Reduce el mensaje.' : state === 'at' ? 'Llegaste al límite del mensaje.' : '';
+    messageLimitStatus.textContent = state === 'over' ? 'Superaste el límite. Reduce el mensaje.' : state === 'at' ? 'Llegaste al límite del mensaje.' : state === 'near' ? 'Quedan 200 caracteres o menos.' : '';
     messageLimitState = state;
   }
 }
@@ -792,10 +1033,18 @@ function setupLab() {
   const customValues = document.querySelector('#lab-custom-values');
   const customFeedback = document.querySelector('#lab-custom-feedback');
   const customDiscard = document.querySelector('#lab-custom-discard');
+  const settings = document.querySelector('.lab-settings');
+  const settingsState = document.querySelector('#lab-settings-state');
+  function updateSettingsState() {
+    const draft = picker.value === 'custom' && customValues.value !== examples.get('custom').join(', ');
+    settingsState.textContent = [picker, mode, speed].map(select => select.selectedOptions[0].textContent).join(' · ') +
+      (draft ? ' · Cambios de lista sin aplicar' : '');
+  }
   examples.set('custom', initial.slice());
   function updateCustomDraft() {
     const dirty = customValues.value !== examples.get('custom').join(', ');
     customDiscard.hidden = !dirty;
+    updateSettingsState();
     return dirty;
   }
   customDiscard.addEventListener('click', () => {
@@ -938,6 +1187,11 @@ function setupLab() {
   }
   const run = document.querySelector('#run');
   const runLabel = run.querySelector('.run-label');
+  document.querySelector('#lab-settings-fold').addEventListener('click', () => {
+    settings.open = false;
+    run.focus({ preventScroll: true });
+    run.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
   const step = document.querySelector('#step');
   const reset = document.querySelector('#reset');
   // Keep the current list, comparison counts, mode and open panels unchanged.
@@ -950,9 +1204,50 @@ function setupLab() {
   }
   const compareMode = document.querySelector('#compare-mode');
   const historyPanel = document.querySelector('.lab-history');
+  const labIndex = document.querySelector('.lab-section-index');
+  const labIndexToggle = document.getElementById('lab-index-toggle');
+  const labIndexLinks = document.getElementById('lab-index-links');
+  const historyIndexLink = labIndexLinks.querySelector('[data-lab-section="lab-history"]');
+  function showLabIndex(open) {
+    labIndexToggle.setAttribute('aria-expanded', String(open));
+    labIndexLinks.hidden = !open;
+  }
+  labIndexToggle.addEventListener('click', () => showLabIndex(labIndexLinks.hidden));
+  labIndex.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !labIndexLinks.hidden) {
+      event.preventDefault();
+      labIndexToggle.focus({ preventScroll: true });
+      showLabIndex(false);
+      labIndexToggle.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    }
+  });
+  for (const button of labIndexLinks.querySelectorAll('[data-lab-section]')) {
+    button.addEventListener('click', () => {
+      const target = document.getElementById(button.dataset.labSection);
+      if (!target || target.hidden) return;
+      const heading = target.tagName === 'DETAILS' ? target.querySelector('summary') : target.querySelector('h3');
+      if (!heading) return;
+      if (target.tagName === 'DETAILS') target.open = true;
+      showLabIndex(false);
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    });
+  }
+  for (const actions of run.closest('.lab').querySelectorAll('.lab-return-actions')) {
+    actions.hidden = false;
+    actions.querySelector('.lab-index-return').addEventListener('click', () => {
+      showLabIndex(true);
+      labIndexToggle.focus({ preventScroll: true });
+      labIndexToggle.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    });
+  }
+  labIndex.hidden = false;
   const historyResults = new Map();
   const historyCells = new Map(['full', 'early'].map(key => [key, document.querySelector('#lab-history-' + key)]));
   const historySummary = document.querySelector('#lab-history-summary');
+  const compareComplete = document.querySelector('#lab-compare-complete');
+  const compareCompleteGroup = compareComplete.closest('.lab-compare-complete');
+  const historyTitle = document.querySelector('#lab-history-title');
   const passComparison = historyPanel.querySelector('.lab-pass-comparison');
   const passComparisonList = document.querySelector('#lab-pass-comparison-list');
   const historyDownload = document.querySelector('#lab-history-download');
@@ -998,9 +1293,14 @@ function setupLab() {
   }
   function updateHistory() {
     historyPanel.hidden = historyResults.size === 0;
+    historyIndexLink.hidden = historyPanel.hidden;
     const complete = historyResults.get('full');
     const optimized = historyResults.get('early');
     const hasBoth = Boolean(complete && optimized);
+    compareCompleteGroup.hidden = historyPanel.hidden || Boolean(state.end) || hasBoth;
+    if (!compareCompleteGroup.hidden) {
+      compareComplete.textContent = 'Completar modo ' + (state.early ? 'Completo' : 'Optimizado') + ' sin animación';
+    }
     historySummary.hidden = !hasBoth;
     passComparison.hidden = !hasBoth;
     if (!hasBoth) {
@@ -1076,6 +1376,54 @@ function setupLab() {
   const nextPosition = inspector.querySelector('#lab-inspector-next-position');
   const nextValues = inspector.querySelector('#lab-inspector-next-values');
   let lastComparison = null;
+  const backStep = inspector.querySelector('#lab-back-step');
+  const forwardStep = inspector.querySelector('#lab-forward-step');
+  const reviewPosition = inspector.querySelector('#lab-review-position');
+  const reviewValues = inspector.querySelector('#lab-review-values');
+  const reviewedStep = inspector.querySelector('#lab-reviewed-step');
+  const reviewedHelp = inspector.querySelector('#lab-reviewed-help');
+  let reviewMaximum = 0;
+  function updateReviewedPicker() {
+    reviewMaximum = Math.max(reviewMaximum, state.comparisons);
+    while (reviewedStep.options.length > reviewMaximum + 1) reviewedStep.remove(reviewedStep.options.length - 1);
+    while (reviewedStep.options.length <= reviewMaximum) {
+      const n = reviewedStep.options.length;
+      reviewedStep.add(new Option('Paso ' + n, String(n)));
+    }
+    reviewedStep.disabled = reviewMaximum === 0;
+    reviewedStep.value = String(state.comparisons);
+    reviewedHelp.textContent = reviewMaximum
+      ? 'Pasos visitados: 0 a ' + reviewMaximum + '.'
+      : 'Disponible después de la primera comparación.';
+  }
+  // Eight bars, at most 28 comparisons: a bounded, local, immutable history.
+  const reviewHistory = [];
+  const reviewExport = inspector.querySelector('#lab-review-export');
+  const reviewExportNote = inspector.querySelector('#lab-review-export-note');
+  reviewExport.closest('.lab-review-export').hidden = !canDownloadHistory;
+  function updateReviewExport() {
+    reviewExport.setAttribute('aria-disabled', String(!state.comparisons));
+    reviewExportNote.textContent = state.comparisons
+      ? 'Incluye las comparaciones 1 a ' + state.comparisons + ' del modo actual, las listas y posiciones de origen antes y después. Si retrocedes, solo se exporta hasta ese paso. Separador: punto y coma.'
+      : 'Avanza al menos una comparación para exportar.';
+  }
+  reviewExport.addEventListener('click', () => {
+    if (!canDownloadHistory || !state.comparisons) return;
+    const rows = [['Modo', 'Paso', 'Pasada', 'Posición izquierda', 'Posición derecha',
+      'Valor izquierdo antes', 'Valor derecho antes', 'Intercambio', 'Intercambios acumulados',
+      'Lista antes', 'Lista después', 'Orígenes antes', 'Orígenes después']];
+    for (let i = 0; i < state.comparisons; i++) {
+      const before = reviewHistory[i].state;
+      const after = i + 1 < reviewHistory.length ? reviewHistory[i + 1].state : state;
+      const j = before.index;
+      rows.push([before.early ? 'Optimizado' : 'Completo', i + 1, before.passes + 1, j + 1, j + 2,
+        before.values[j], before.values[j + 1], before.swaps < after.swaps ? 'Sí' : 'No', after.swaps,
+        before.values.join(', '), after.values.join(', '), before.origins.join(', '), after.origins.join(', ')]);
+    }
+    downloadLabCsv(rows, 'ordenamiento-burbuja-' + (state.early ? 'optimizado' : 'completo') + '-paso-' + state.comparisons + '.csv');
+  });
+
+  let lastPaint = { pair: null, message: '', result: '' };
   function updateComparisonInspector() {
     if (lastComparison) {
       const { pass, pair, left, right } = lastComparison;
@@ -1133,6 +1481,15 @@ function setupLab() {
   let state;
   let timer = null;
   function paint(pair, message, result = '') {
+    lastPaint = { pair, message, result };
+    backStep.setAttribute('aria-disabled', String(!reviewHistory.length));
+    forwardStep.setAttribute('aria-disabled', String(!state.end));
+    reviewPosition.textContent = state.comparisons
+      ? 'Paso ' + state.comparisons + ' · ' + swapLabel(state.swaps) + (state.end ? '.' : ' · Lista ordenada.')
+      : 'Paso 0 · Lista inicial.';
+    reviewValues.textContent = 'Lista actual: ' + state.values.join(', ') + '.';
+    updateReviewedPicker();
+    updateReviewExport();
     bars.forEach((bar, i) => {
       bar.textContent = state.values[i];
       bar.dataset.value = state.values[i];
@@ -1183,6 +1540,8 @@ function setupLab() {
     state = { values, initialInversions, origins: values.map((_, i) => i + 1), index: 0, end: values.length - 1, comparisons: 0, swaps: 0,
       passes: 0, passRecords: [], swapsAtPassStart: 0, early: mode.value === 'early', stoppedEarly: false };
     lastComparison = null;
+    reviewHistory.length = 0;
+    reviewMaximum = 0;
     pause();
     step.disabled = false;
     compareMode.hidden = true;
@@ -1192,7 +1551,13 @@ function setupLab() {
     document.querySelector('#bars').setAttribute('aria-describedby', 'lab-chart-state');
     paint(null, intro);
   }
-  function advance(manual = false) {
+  function advance(manual = false, quiet = false) {
+    if (!state.end) return;
+    reviewHistory.push({
+      state: { ...state, values: state.values.slice(), origins: state.origins.slice(), passRecords: state.passRecords.slice() },
+      lastComparison: lastComparison && { ...lastComparison },
+      lastPaint: { ...lastPaint }
+    });
     const pair = state.index;
     const previousEnd = state.end;
     const previousPassCount = state.passes;
@@ -1231,15 +1596,60 @@ function setupLab() {
       paint(null, '¡Lista ordenada!' + lastComparison + ' ' + reason + ' ' + conclusion, comparison);
       const priorResult = historyResults.get(state.early ? 'full' : 'early');
       const priorSummary = priorResult ? ' Resultado de la otra ejecución: ' + (state.early ? 'Completo' : 'Optimizado') + ', ' + priorResult.comparisons + ' comparaciones.' : '';
-      announce('Lista ordenada. ' + state.comparisons + ' comparaciones y ' + state.swaps + ' intercambios.' + lastComparison + ' ' + reason + ' ' + conclusion + comparison + priorSummary);
+      if (!quiet) announce('Lista ordenada. ' + state.comparisons + ' comparaciones y ' + state.swaps + ' intercambios.' + lastComparison + ' ' + reason + ' ' + conclusion + comparison + priorSummary);
     } else {
       const placed = state.end < previousEnd
         ? ' El ' + state.values[previousEnd] + ' ya está en su posición final.'
         : '';
       paint(pair, message + placed);
-      if (manual) announce('Comparación ' + state.comparisons + '. ' + message + placed);
+      if (manual && !quiet) announce('Comparación ' + state.comparisons + '. ' + message + placed);
     }
   }
+  function rewindTo(target) {
+    if (!Number.isInteger(target) || target < 0 || target >= state.comparisons) return;
+    const wasFinished = !state.end;
+    const previous = reviewHistory[target];
+    reviewHistory.length = target;
+    pause();
+    state = previous.state;
+    lastComparison = previous.lastComparison;
+    if (wasFinished) {
+      historyResults.delete(state.early ? 'early' : 'full');
+      compareMode.hidden = true;
+      updateHistory();
+    }
+    // Completed pass rows beyond the restored comparison no longer apply.
+    while (passLog.children.length > state.passRecords.length) passLog.lastElementChild.remove();
+    step.disabled = false;
+    pause();
+    paint(previous.lastPaint.pair, previous.lastPaint.message, previous.lastPaint.result);
+  }
+  backStep.addEventListener('click', () => {
+    if (!reviewHistory.length) return;
+    rewindTo(state.comparisons - 1);
+    announce('Retrocediste al paso ' + state.comparisons + '. ' + state.swaps + ' intercambios. Ejecución en pausa.');
+  });
+  reviewedStep.addEventListener('change', () => {
+    const target = Number(reviewedStep.value);
+    if (!Number.isInteger(target) || target < 0 || target > reviewMaximum) {
+      updateReviewedPicker();
+      return;
+    }
+    pause();
+    if (target < state.comparisons) rewindTo(target);
+    // Reapply the real deterministic algorithm, rather than inventing results.
+    while (state.comparisons < target && state.end) advance(true, true);
+    pause();
+    updateReviewedPicker();
+    announce('Paso ' + state.comparisons + '. ' + state.swaps + ' intercambios. ' +
+      (state.end ? 'Ejecución en pausa.' : 'Lista ordenada.'));
+  });
+  forwardStep.addEventListener('click', () => {
+    if (!state.end) return;
+    pause();
+    advance(true);
+    pause();
+  });
   run.addEventListener('click', () => {
     if (timer !== null) {
       pause();
@@ -1257,6 +1667,7 @@ function setupLab() {
   });
   speed.addEventListener('change', () => {
     speedIntervalLabel.textContent = intervalText();
+    updateSettingsState();
     announce(intervalText() + ' entre comparaciones automáticas.');
     if (timer === null) return;
     clearInterval(timer);
@@ -1279,6 +1690,7 @@ function setupLab() {
     button.hidden = false;
     button.addEventListener('click', () => {
       picker.value = key;
+      settings.open = true;
       picker.dispatchEvent(new Event('change'));
       picker.focus({ preventScroll: true });
       picker.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
@@ -1333,6 +1745,7 @@ function setupLab() {
     applyCustomList();
   });
   mode.addEventListener('change', () => {
+    updateSettingsState();
     restart();
     announce('Modo seleccionado: ' + mode.selectedOptions[0].textContent + '. Contadores en cero.');
   });
@@ -1342,6 +1755,19 @@ function setupLab() {
     run.focus({ preventScroll: true });
     mode.dispatchEvent(new Event('change'));
     run.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  compareComplete.addEventListener('click', () => {
+    if (compareCompleteGroup.hidden || state.end || historyResults.size !== 1) return;
+    // Use the actual comparisons of the missing mode, not theoretical totals.
+    // Keep the first completed run and the same applied initial list.
+    historyTitle.focus({ preventScroll: true });
+    mode.value = state.early ? 'full' : 'early';
+    mode.dispatchEvent(new Event('change'));
+    pause();
+    while (state.end) advance();
+    historyTitle.focus({ preventScroll: true });
+    historyTitle.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    announce('Comparación de ambos modos completada sin animación. ' + historySummary.textContent);
   });
   step.addEventListener('click', () => {
     advance(true);
@@ -1409,6 +1835,7 @@ function setupLab() {
   document.querySelector('.lab-speed').hidden = false;
   document.querySelector('.lab-mode').hidden = false;
   document.querySelector('.lab-initial').hidden = false;
+  settings.hidden = false;
 }
 setupLab();
 
@@ -1424,26 +1851,85 @@ const scaleValues = [...scalePanel.querySelectorAll('dd strong')];
 const scaleFormula = scalePanel.querySelector('.lab-scale-formula');
 const scaleSummary = scalePanel.querySelector('summary');
 const groupDigits = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-function calculateScale() {
+let appliedScale = { n: 10000, order: 'sorted' };
+const scaleExport = document.getElementById('lab-scale-export');
+const scaleExportHelp = document.getElementById('lab-scale-export-help');
+const scaleCounts = (n, order) => {
+  const full = n * (n - 1) / 2;
+  const early = order === 'reverse' || order === 'min-last' ? full
+    : order === 'nearly' || order === 'max-first' ? (n - 1) + (n - 2) : n - 1;
+  const swaps = order === 'reverse' ? full : order === 'nearly' ? 1
+    : order === 'max-first' || order === 'min-last' ? n - 1 : 0;
+  return { full, early, swaps, saved: full - early, savedPercent: 100 * (full - early) / full };
+};
+const syncScaleExport = () => {
+  scaleExportHelp.textContent = 'Compara los cinco órdenes con ' + groupDigits(appliedScale.n) +
+    ' datos (tamaño del cálculo mostrado). Son cantidades teóricas, no tiempos ni resultados de una ejecución. En Excel: separador punto y coma, decimal coma.';
+};
+if (typeof URL.createObjectURL === 'function') {
+  scaleExport.closest('.lab-scale-export').hidden = false;
+  scaleExport.addEventListener('click', () => {
+    // Export only the applied, validated size; the edited fields may be invalid.
+    const n = appliedScale.n;
+    const rows = [['Datos (n)', 'Orden inicial', 'Comparaciones Completo', 'Comparaciones Optimizado',
+      'Intercambios por modo', 'Comparaciones evitadas', 'Ahorro (%)', 'Tipo']];
+    for (const option of scaleOrder.options) {
+      const { full, early, swaps, saved, savedPercent } = scaleCounts(n, option.value);
+      rows.push([n, option.textContent, full, early, swaps, saved,
+        savedPercent.toFixed(4).replace('.', ','), 'Cálculo teórico']);
+    }
+    const blob = new Blob(['\ufeff', rows.map(row => row.join(';')).join('\r\n') + '\r\n'],
+      { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'ordenamiento-burbuja-5-ordenes-' + n + '.csv';
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
+}
+
+const scaleApplied = document.getElementById('lab-scale-applied');
+const scaleOrderLabel = order => [...scaleOrder.options].find(option => option.value === order).textContent;
+const parseScaleSize = () => {
   // Validate the entire pasted value, not a silently truncated prefix.
   // Allow the same thousands grouping displayed by the calculator.
   const value = scaleInput.value.trim();
   const valid = /^\d{1,7}$/.test(value) || /^\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,2}$/.test(value);
   const n = valid ? Number(value.replace(/[ \u00a0\u202f]/g, '')) : NaN;
-  if (!Number.isSafeInteger(n) || n < 2 || n > 1000000) {
+  return Number.isSafeInteger(n) && n >= 2 && n <= 1000000 ? n : null;
+};
+const syncScaleDraft = () => {
+  const n = parseScaleSize();
+  const pending = n !== appliedScale.n || scaleOrder.value !== appliedScale.order;
+  scalePanel.toggleAttribute('data-pending', pending);
+  if (n !== null) scaleInput.removeAttribute('aria-invalid');
+  scaleFeedback.textContent = pending
+    ? 'Cambios sin calcular. Los resultados corresponden al cálculo mostrado abajo. Pulsa Calcular para aplicarlos.'
+    : 'Los campos coinciden con el cálculo mostrado.';
+};
+function calculateScale() {
+  const n = parseScaleSize();
+  if (n === null) {
+    scalePanel.setAttribute('data-pending', '');
     scaleInput.setAttribute('aria-invalid', 'true');
     scaleFeedback.textContent = 'Escribe un entero de 2 a 1 000 000. Se conserva el cálculo anterior.';
     scaleInput.focus();
     return;
   }
   scaleInput.removeAttribute('aria-invalid');
-  const full = n * (n - 1) / 2;
-  const reverse = scaleOrder.value === 'reverse';
-  const nearly = scaleOrder.value === 'nearly';
-  const maxFirst = scaleOrder.value === 'max-first';
-  const minLast = scaleOrder.value === 'min-last';
-  const early = reverse || minLast ? full : nearly || maxFirst ? (n - 1) + (n - 2) : n - 1;
-  const swaps = reverse ? full : nearly ? 1 : maxFirst || minLast ? n - 1 : 0;
+  appliedScale = { n, order: scaleOrder.value };
+  scalePanel.removeAttribute('data-pending');
+  scaleApplied.textContent = 'Cálculo mostrado: ' + groupDigits(n) + ' datos · ' + scaleOrderLabel(appliedScale.order);
+  const { full, early, swaps, saved, savedPercent } = scaleCounts(n, appliedScale.order);
+  const reverse = appliedScale.order === 'reverse';
+  const nearly = appliedScale.order === 'nearly';
+  const maxFirst = appliedScale.order === 'max-first';
+  const minLast = appliedScale.order === 'min-last';
+  syncScaleExport();
   scaleContext.textContent = reverse
     ? 'Lista en orden descendente, con todos los valores distintos: cada pareja está invertida. Ambos modos recorren todas las pasadas.'
     : nearly ? 'Lista ascendente con los dos últimos valores intercambiados (por ejemplo, 1, 2, 4, 3). Solo hay un par invertido; ambos modos lo corrigen con un intercambio.'
@@ -1453,12 +1939,12 @@ function calculateScale() {
   scaleValues[0].textContent = groupDigits(full);
   scaleValues[1].textContent = groupDigits(early);
   const earlyPercent = 100 * early / full;
-  const savedPercent = 100 * (full - early) / full;
+
   const percentLabel = value => value.toFixed(4).replace(/\.?0+$/, '').replace('.', ',') + ' %';
   document.getElementById('lab-scale-early-bar').setAttribute('width', String(earlyPercent));
   document.getElementById('lab-scale-early-ratio').textContent = percentLabel(earlyPercent) + ' del Completo';
   const savings = document.getElementById('lab-scale-savings');
-  savings.querySelector('b:first-child').textContent = groupDigits(full - early);
+  savings.querySelector('b:first-child').textContent = groupDigits(saved);
   savings.querySelector('b:last-child').textContent = percentLabel(savedPercent);
   scaleSwaps.forEach(cell => cell.textContent = groupDigits(swaps) + (swaps === 1 ? ' intercambio' : ' intercambios'));
   scalePanel.toggleAttribute('data-custom-size', n !== 10000 || reverse || nearly || maxFirst || minLast);
@@ -1484,7 +1970,10 @@ document.getElementById('lab-scale-calculate').addEventListener('click', calcula
 scaleInput.addEventListener('keydown', event => {
   if (event.key === 'Enter') { event.preventDefault(); calculateScale(); }
 });
+scaleInput.addEventListener('input', syncScaleDraft);
+scaleOrder.addEventListener('change', syncScaleDraft);
 scaleEditor.hidden = false;
+if (parseScaleSize() !== appliedScale.n || scaleOrder.value !== appliedScale.order) syncScaleDraft();
 document.querySelector('#hero-lab-link').hidden = false;
 
 const printProjectTools = document.querySelector('.project-print');
@@ -1597,7 +2086,7 @@ function bindPearsonCopy(button, feedback, addressField, getAddress) {
   let generation = 0;
   const reset = () => {
     generation++;
-    if (document.activeElement === addressField) button.focus({ preventScroll: true });
+    if (manual.contains(document.activeElement)) button.focus({ preventScroll: true });
     manual.hidden = true;
     addressField.value = '';
     if (!portfolioCopyPending) feedback.textContent = '';
@@ -1644,9 +2133,15 @@ const pearsonCopy = document.querySelector('#copy-pearson-link');
 const pearsonAddress = document.querySelector('#pearson-share-url');
 const pearsonExampleAddress = document.querySelector('#pearson-example-url');
 // These readonly fields contain complete addresses to copy, not editable text.
-[filterUrl, copyValue, pearsonAddress, pearsonExampleAddress].forEach(field => {
+[filterUrl, copyValue, pearsonAddress, pearsonExampleAddress, portfolioQrField].forEach(field => {
   field.addEventListener('focus', () => field.select());
   field.addEventListener('click', () => field.select());
+  if (field.tagName === 'TEXTAREA') field.addEventListener('mousedown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    field.focus({ preventScroll: true });
+    field.select();
+  });
 });
 pearsonCopy.closest('.pearson-share').hidden = false;
 bindPearsonCopy(pearsonCopy, document.querySelector('#pearson-share-status'), pearsonAddress,
@@ -1699,6 +2194,13 @@ if (pearsonSimulator) {
       event.preventDefault();
       indexToggle.focus({ preventScroll: true });
       showPearsonIndex(false);
+      // The previously focused link can have scrolled the index toggle
+      // out of view, especially with enlarged text or a short screen.
+      const rect = indexToggle.getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      if (rect.top < top || rect.bottom > window.innerHeight) {
+        indexToggle.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      }
     }
   });
   for (const button of indexLinks.querySelectorAll('[data-pearson-section]')) {
@@ -1714,6 +2216,127 @@ if (pearsonSimulator) {
     });
   }
   pearsonIndex.hidden = false;
+  for (const actions of document.querySelectorAll('.pearson-return-actions')) {
+    actions.hidden = false;
+    actions.querySelector('.pearson-index-return').addEventListener('click', () => {
+      showPearsonIndex(true);
+      indexToggle.focus({ preventScroll: true });
+      indexToggle.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    });
+  }
+  // A second, compact topic chooser inside the expanded explanation.
+  const topicNav = document.querySelector('.pearson-topic-nav');
+  const topicChoice = document.getElementById('pearson-topic-choice');
+  const topicGo = document.getElementById('pearson-topic-go');
+  const explanation = document.getElementById('pearson-explanation');
+  const topicDefinitions = [
+    ['pair', '.pearson-pair-detail', 'Cálculo de un par'],
+    ['scale', '.pearson-scale-demo', 'Cambio de unidades'],
+    ['zero', '.pearson-zero-demo:not(.pearson-group-demo)', 'Relación no lineal (r = 0)'],
+    ['groups', '.pearson-group-demo', 'Grupos y correlación'],
+    ['cov', '.pearson-cov-demo:not(.pearson-inference-demo)', 'Covarianza y correlación'],
+    ['regression-direction', '.pearson-regression-direction', 'Dirección de la regresión'],
+    ['inference', '.pearson-inference-demo', 'Descriptiva e inferencial'],
+    ['confidence', '.pearson-confidence-demo', 'Intervalo de confianza'],
+    ['rank', '.pearson-rank-demo', 'Spearman'],
+    ['rank-table', '.pearson-rank-table-detail:not(.pearson-ties-demo)', 'Rangos de los 11 pares'],
+    ['rank-ties', '.pearson-ties-demo', 'Spearman con empates'],
+  ];
+  const directionPlot = explanation.querySelector('.reg-direction-plot');
+  if (directionPlot) {
+    explanation.querySelector('.reg-direction-key-hint').hidden = false;
+    directionPlot.addEventListener('keydown', event => {
+      if (event.target !== directionPlot || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+          !['ArrowLeft', 'ArrowRight'].includes(event.key) ||
+          directionPlot.scrollWidth <= directionPlot.clientWidth + 1) return;
+      event.preventDefault();
+      directionPlot.scrollBy({left: event.key === 'ArrowLeft' ? -80 : 80, behavior:'instant'});
+    });
+  }
+  const confidence = explanation.querySelector('.pearson-confidence-demo');
+  if (confidence) {
+    const choice = confidence.querySelector('#confidence-n');
+    const card = confidence.querySelector('.confidence-compare');
+    const graph = confidence.querySelector('.confidence-compare-range');
+    const format = value => value.toFixed(6).replace('.', ',');
+    const toX = value => 36 + 214 * value;
+    const calculate = n => {
+      const se = 1 / Math.sqrt(n - 3);
+      const z = Math.atanh(.8);
+      const lower = Math.tanh(z - 1.959963984540054 * se);
+      const upper = Math.tanh(z + 1.959963984540054 * se);
+      return {se, lower, upper, width: upper - lower};
+    };
+    const base = calculate(20);
+    const update = announce => {
+      const n = Number(choice.value);
+      if (![20, 50, 100, 200].includes(n)) return;
+      const {se, lower, upper, width} = calculate(n);
+      card.querySelector('.confidence-n').textContent = n;
+      card.querySelector('.confidence-se').textContent = format(se);
+      card.querySelector('.confidence-lo').textContent = format(lower);
+      card.querySelector('.confidence-hi').textContent = format(upper);
+      card.querySelector('.confidence-width').textContent = format(width);
+      const segment = graph.querySelector('.confidence-interval');
+      segment.setAttribute('x1', toX(lower));
+      segment.setAttribute('x2', toX(upper));
+      for (const [selector,value] of [['.confidence-left',lower],['.confidence-right',upper]]) {
+        const cap = graph.querySelector(selector);
+        cap.setAttribute('x1', toX(value)); cap.setAttribute('x2', toX(value));
+      }
+      confidence.querySelector('.confidence-plot-n').textContent = n + ' pares';
+      confidence.querySelector('#confidence-desc').textContent =
+        'Intervalo de 20 pares: ' + format(base.lower) + ' a ' + format(base.upper) + '; intervalo de ' + n + ' pares: ' + format(lower) + ' a ' + format(upper) + '. Ambos puntos son r = 0,80.';
+      if (announce) confidence.querySelector('.confidence-live').textContent =
+        n + ' pares: intervalo de confianza de ' + format(lower) + ' a ' + format(upper) + ', amplitud ' + format(width) + '.';
+    };
+    choice.addEventListener('change', () => update(true));
+    update(false);
+    confidence.querySelector('.confidence-controls').hidden = false;
+    const plot = confidence.querySelector('.confidence-plot');
+    plot.addEventListener('keydown', event => {
+      if (event.target !== plot || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+          !['ArrowLeft', 'ArrowRight'].includes(event.key) || plot.scrollWidth <= plot.clientWidth + 1) return;
+      event.preventDefault();
+      plot.scrollBy({left:event.key === 'ArrowLeft' ? -80 : 80, behavior:'instant'});
+    });
+  }
+  const topics = new Map();
+  function focusTopic(element) {
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  }
+  for (const [key, selector, label] of topicDefinitions) {
+    const target = explanation.querySelector(selector);
+    if (!target || target.tagName !== 'DETAILS') continue;
+    target.id = 'pearson-topic-' + key;
+    topics.set(key, target);
+    topicChoice.add(new Option(label, key));
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'pearson-topic-return';
+    back.textContent = 'Volver a elegir tema ↑';
+    back.setAttribute('aria-label', 'Volver a elegir tema de Pearson');
+    back.addEventListener('click', () => focusTopic(topicChoice));
+    target.append(back);
+  }
+  const syncTopicControl = () => {
+    const target = topics.get(topicChoice.value);
+    if (target) topicGo.setAttribute('aria-controls', target.id);
+  };
+  topicChoice.addEventListener('change', syncTopicControl);
+  topicGo.addEventListener('click', () => {
+    const target = topics.get(topicChoice.value);
+    if (!target) return;
+    // Nested Spearman topics also reveal the parent; other details stay open.
+    for (let parent = target; parent && explanation.contains(parent);
+      parent = parent.parentElement?.closest('details')) {
+      parent.open = true;
+    }
+    focusTopic(target.querySelector('summary'));
+  });
+  syncTopicControl();
+  topicNav.hidden = topics.size === 0;
   // Return from the extended explanations without changing either experiment.
   for (const button of document.querySelectorAll('.pearson-controls-return')) {
     button.hidden = false;
@@ -1735,6 +2358,46 @@ if (pearsonSimulator) {
   const chartPanel = document.querySelector('.pearson-charts');
   const chartValues = [...chartPanel.querySelectorAll('.pearson-value')];
   const pairs = [...rows.entries()];
+
+  const rankPair = document.querySelector('.rank-pair');
+  const rankChoice = rankPair.querySelector('#rank-pair-choice');
+  const rankCards = [...rankPair.querySelectorAll('.rank-pair-card')];
+  const rankTableRows = [...document.querySelectorAll('.pearson-rank-table tbody tr')];
+  // These data have no ties; compute ranks from the original 11 pairs.
+  const rankValues = [0, 1].map(i => [...rows.values()].map(y => y[i]).sort((a,b) => a-b));
+  const rankXValues = [...rows.keys()].sort((a,b) => a-b);
+  const rankX = x => rankXValues.indexOf(x) + 1;
+  const rankY = (x,i) => rankValues[i].indexOf(rows.get(x)[i]) + 1;
+  const rankSums = rankValues.map((_,i) => rankXValues.reduce((sum,x) => sum + (rankX(x)-rankY(x,i)) ** 2, 0));
+  function updateRankPair() {
+    const x = Number(rankChoice.value);
+    if (!rows.has(x)) return;
+    const rx = rankX(x);
+    rankPair.querySelector('#rank-pair-x').textContent = String(x);
+    rankPair.querySelector('#rank-pair-rx').textContent = String(rx);
+    const squares = rankCards.map((card,i) => {
+      const ry = rankY(x,i), d = rx-ry, square = d*d, sum = rankSums[i];
+      card.querySelector('.rank-pair-ry').textContent = String(ry);
+      card.querySelector('.rank-pair-d').textContent = rx + ' − ' + ry + ' = ' + String(d).replace('-', '−');
+      card.querySelector('.rank-pair-square').textContent = String(square);
+      card.querySelector('.rank-pair-fraction').textContent = square + ' de ' + sum;
+      card.querySelector('.rank-pair-percent').textContent = (100*square/sum).toFixed(2).replace('.', ',') + ' %';
+      const bar = card.querySelector('.rank-pair-bar');
+      bar.max = sum;
+      bar.value = square;
+      return square;
+    });
+    for (const row of rankTableRows) {
+      if (Number(row.cells[0].textContent) === x) row.setAttribute('aria-current','true');
+      else row.removeAttribute('aria-current');
+    }
+    rankPair.querySelector('#rank-pair-status').textContent = 'x = ' + x + ', rango X ' + rx +
+      '. A aporta ' + squares[0] + ' de ' + rankSums[0] + '; B aporta ' + squares[1] + ' de ' + rankSums[1] + '.';
+  }
+  rankChoice.addEventListener('change', updateRankPair);
+  updateRankPair();
+  rankPair.querySelector('.pair-calculation-control').hidden = false;
+
   const pairDetail = document.querySelector('.pearson-pair-detail');
   const pairChoice = pairDetail.querySelector('#pair-calculation-x');
   const pairCards = [...pairDetail.querySelectorAll('.pair-calculation-card')];
@@ -2249,5 +2912,53 @@ if (pearsonSimulator) {
     });
   } else {
     window.addEventListener('resize', onPearsonLayoutChange, { passive: true });
+  }
+}
+
+// Share only the exact public link in a currently visible manual fallback.
+// This is unavailable for email and offline copies and never includes a form value.
+if (['https:', 'http:'].includes(location.protocol) && typeof navigator.share === 'function') {
+  const rootAddress = 'https://pagina-web-beta.onrender.com/';
+  const bindings = [
+    ['share-filter-manual', filterUrl, filterCopyStatus, false, () => {
+      const url = new URL(rootAddress + '#proyectos');
+      if (selectedFilter !== 'all') url.searchParams.set('filtro', selectedFilter);
+      return url.href;
+    }, 'Filtro de proyectos de Paulinter'],
+    ['share-card-manual', dialogShareUrl, dialogShareStatus, true,
+      () => rootAddress + '#' + (dialogTrigger?.closest('.project-card')?.id || ''),
+      'Proyecto de Paulinter'],
+    ['share-pearson-manual', pearsonAddress, document.querySelector('#pearson-share-status'), false,
+      () => rootAddress + '#pearson', 'Laboratorio de Pearson de Paulinter'],
+    ['share-pearson-example-manual', pearsonExampleAddress, document.querySelector('#pearson-example-status'), false, () => {
+      const url = new URL(rootAddress + '#pearson');
+      url.searchParams.set('pearson-x', document.getElementById('pearson-x').value);
+      return url.href;
+    }, 'Ejemplo de Pearson de Paulinter'],
+  ];
+  for (const [id, field, feedback, insideDialog, expectedAddress, title] of bindings) {
+    const button = document.getElementById(id);
+    const manual = button.closest('.project-share-manual, .dialog-share-manual');
+    let generation = 0;
+    new MutationObserver(() => generation++).observe(manual, {attributes: true, attributeFilter: ['hidden']});
+    const eligible = () => !manual.hidden && button.getClientRects().length > 0 &&
+      dialog.open === insideDialog && field.value === expectedAddress() && field.value.startsWith(rootAddress);
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      if (portfolioCopyPending || !eligible()) return;
+      const address = field.value, request = generation, pageAddress = location.href;
+      if (!beginPortfolioCopy(button, 'el enlace visible', 'Compartiendo')) return;
+      let message = 'Enlace disponible para copiar o compartir.';
+      try {
+        await navigator.share({title, url: address});
+      } catch (error) {
+        if (error?.name !== 'AbortError') message = 'No se abrió el menú de compartir. Puedes copiar el enlace manualmente.';
+      } finally {
+        endPortfolioCopy();
+      }
+      // No reopening or feedback from an older example, filter or project.
+      if (request === generation && pageAddress === location.href && eligible() && field.value === address)
+        feedback.textContent = message;
+    });
   }
 }
